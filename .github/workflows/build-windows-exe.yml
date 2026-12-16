@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "desktop/**"
+      - "messenger.html"
+      - "assets/**"
       - ".github/workflows/build-windows-exe.yml"
 
 jobs:
