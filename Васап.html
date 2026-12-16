@@ -55,13 +55,13 @@ header{font-size:17px}
     <h1>✦ Astra Chat</h1>
     <p>Войди или создай аккаунт, чтобы сохранять переписку и открывать её с другого устройства.</p>
 
-    <form id="authForm" style="display:block;background:none;border:0;padding:0">
+    <form id="authForm" novalidate style="display:block;background:none;border:0;padding:0">
       <input id="email" type="email" placeholder="Электронная почта" autocomplete="email" required>
       <input id="password" type="password" placeholder="Пароль (не менее 6 символов)" autocomplete="current-password" minlength="6" required>
 
       <div class="auth-actions">
-        <button type="submit" id="signIn" data-auth-mode="signin">Войти</button>
-        <button type="submit" id="signUp" data-auth-mode="signup" class="secondary">Регистрация</button>
+        <button type="button" id="signIn">Войти</button>
+        <button type="button" id="signUp" class="secondary">Регистрация</button>
       </div>
     </form>
 
@@ -185,47 +185,63 @@ async function enterApp(user) {
   }
 }
 
-async function authenticate(mode) {
-  if (!supabase) {
-    authNote.textContent = "Не загрузился модуль авторизации. Проверь интернет и обнови страницу.";
-    return;
-  }
+let authBusy = false;
 
-  authNote.textContent = "Проверяем данные…";
+async function authenticate(mode) {
+  if (authBusy) return;
 
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  if (!email || password.length < 6) {
-    authNote.textContent = "Укажи почту и пароль не короче 6 символов.";
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    authNote.textContent = "Введи правильный адрес электронной почты.";
+    return;
+  }
+  if (password.length < 6) {
+    authNote.textContent = "Пароль должен содержать не менее 6 символов.";
+    return;
+  }
+  if (!window.supabase?.createClient || !supabase) {
+    authNote.textContent = "Не загрузился модуль Supabase. Проверь интернет и обнови страницу.";
     return;
   }
 
-  const result = mode === "signup"
-    ? await supabase.auth.signUp({ email, password })
-    : await supabase.auth.signInWithPassword({ email, password });
+  authBusy = true;
+  const signInButton = document.getElementById("signIn");
+  const signUpButton = document.getElementById("signUp");
+  signInButton.disabled = true;
+  signUpButton.disabled = true;
+  authNote.textContent = mode === "signup" ? "Создаём аккаунт…" : "Выполняем вход…";
 
-  if (result.error) {
-    authNote.textContent = result.error.message;
-    return;
+  try {
+    const result = mode === "signup"
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+
+    if (result.error) throw result.error;
+
+    if (mode === "signup" && !result.data.session) {
+      authNote.textContent = "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.";
+      return;
+    }
+
+    if (!result.data.user) throw new Error("Supabase не вернул данные пользователя.");
+    authNote.textContent = "Вход выполнен.";
+    await enterApp(result.data.user);
+  } catch (error) {
+    authNote.textContent = "Ошибка: " + (error?.message || String(error));
+  } finally {
+    authBusy = false;
+    signInButton.disabled = false;
+    signUpButton.disabled = false;
   }
-
-  if (mode === "signup" && !result.data.session) {
-    authNote.textContent =
-      "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.";
-    return;
-  }
-
-  authNote.textContent = "Вход выполнен.";
-  await enterApp(result.data.user);
 }
 
+document.getElementById("signIn").addEventListener("click", () => authenticate("signin"));
+document.getElementById("signUp").addEventListener("click", () => authenticate("signup"));
 authForm.addEventListener("submit", event => {
   event.preventDefault();
-  const mode = event.submitter?.dataset.authMode || "signin";
-  authenticate(mode).catch(error => {
-    authNote.textContent = "Ошибка авторизации: " + error.message;
-  });
+  authenticate("signin");
 });
 
 signOutButton.addEventListener("click", async () => {
