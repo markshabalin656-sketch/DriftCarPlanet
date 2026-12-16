@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WASAP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f8;color:#172033;font-family:Arial}
+header{background:#1677ff;color:white;padding:20px;font-size:25px;font-weight:bold}
+header small{display:block;font-size:12px;font-weight:normal}
+main{padding:16px;padding-bottom:90px;max-width:550px;margin:auto}
+.panel{background:white;border-radius:17px;padding:17px;margin-bottom:14px}
+h2{margin-top:0}
+input{width:100%;padding:14px;margin:6px 0;border:1px solid #ddd;border-radius:11px;font-size:16px}
+button{border:0;border-radius:11px;padding:13px;background:#1677ff;color:white;font-size:15px;font-weight:bold}
+.full{width:100%;margin-top:8px}
+.light{background:#e8f1ff;color:#1677ff}
+.danger{background:#ffe9e9;color:#c22}
+nav{position:fixed;bottom:0;background:white;width:100%;display:flex;justify-content:space-around;padding:10px 0;box-shadow:0 -2px 10px #0001}
+nav button{background:white;color:#65748b;font-size:11px;padding:5px}
+nav button span{display:block;font-size:21px}
+nav button.active{color:#1677ff}
+.hidden{display:none!important}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.avatar{background:#e4efff;color:#1677ff;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:bold}
+.grow{flex:1}
+.muted{color:#8792a3;font-size:13px}
+.message{background:white;padding:11px;border-radius:13px;margin:8px 0;max-width:85%}
+.mine{background:#dceaff;margin-left:auto}
+</style>
+</head>
+<body>
+
+<div id="auth" style="max-width:450px;margin:30px auto;padding:15px">
+ <h1 style="text-align:center;color:#1677ff;font-size:40px">WASAP</h1>
+ <div class="panel">
+  <h2 id="authTitle">Регистрация</h2>
+  <div id="regFields">
+   <input id="first" placeholder="Имя">
+   <input id="last" placeholder="Фамилия (необязательно)">
+   <input id="phone" placeholder="Номер телефона" type="tel">
+   <input id="password" placeholder="Пароль" type="password">
+   <input id="repeat" placeholder="Повторите пароль" type="password">
+  </div>
+  <button class="full" id="authButton">Зарегистрироваться</button>
+  <button class="full light" id="switch">Уже есть аккаунт? Войти</button>
+  <p class="muted">Демонстрационная версия. Не используй настоящий пароль: данные хранятся только в браузере.</p>
+ </div>
+</div>
+
+<div id="app" class="hidden">
+<header>WASAP <small id="welcome">Твой мессенджер</small></header>
+<main id="content"></main>
+<nav>
+ <button data-tab="chats" class="active"><span>▣</span>Чаты</button>
+ <button data-tab="calls"><span>☎</span>Звонки</button>
+ <button data-tab="contacts"><span>♙</span>Контакты</button>
+ <button data-tab="gifts"><span>🎁</span>Подарки</button>
+ <button data-tab="profile"><span>●</span>Профиль</button>
+ <button data-tab="settings"><span>⚙</span>Ещё</button>
+</nav>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let user=JSON.parse(localStorage.getItem('wasap_user')||'null');
+let contacts=JSON.parse(localStorage.getItem('wasap_contacts')||'[]');
+let messages=JSON.parse(localStorage.getItem('wasap_messages')||'{}');
+let registering=true,chatPhone='';
+
+function save(){
+ localStorage.setItem('wasap_contacts',JSON.stringify(contacts));
+ localStorage.setItem('wasap_messages',JSON.stringify(messages));
+}
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function mode(reg){
+ registering=reg;
+ $('regFields').classList.toggle('hidden',!reg);
+ $('authTitle').textContent=reg?'Регистрация':'Вход';
+ $('authButton').textContent=reg?'Зарегистрироваться':'Войти';
+ $('switch').textContent=reg?'Уже есть аккаунт? Войти':'Создать аккаунт';
+}
+$('switch').onclick=()=>mode(!registering);
+
+$('authButton').onclick=()=>{
+ let phone=$('phone').value.trim();
+ let password=$('password').value;
+ if(registering){
+  let first=$('first').value.trim();
+  if(!first||!phone||!password){alert('Заполни имя, телефон и пароль');return}
+  if(password!==$('repeat').value){alert('Пароли не совпадают');return}
+  user={first,last:$('last').value.trim(),phone,password};
+  localStorage.setItem('wasap_user',JSON.stringify(user));
+  start();
+ }else{
+  if(user&&user.phone===phone&&user.password===password)start();
+  else alert('Неверный номер или пароль');
+ }
+};
+
+function start(){
+ $('auth').classList.add('hidden');
+ $('app').classList.remove('hidden');
+ $('welcome').textContent='Привет, '+user.first+'!';
+ show('chats');
+}
+
+function show(tab){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ let c=$('content');
+ if(tab==='chats'){
+  c.innerHTML='<h2>Чаты</h2><div class="panel">'+
+  (contacts.length?contacts.map(x=>`
+  <div class="row" data-phone="${safe(x.phone)}">
+   <div class="avatar">${safe(x.name[0])}</div>
+   <div class="grow"><b>${safe(x.name)}</b><div class="muted">${safe((messages[x.phone]||[]).slice(-1)[0]?.text||x.phone)}</div></div>›
+  </div>`).join(''):'<p class="muted">Чатов пока нет. Добавь друга в контактах.</p>')+'</div>';
+  c.querySelectorAll('[data-phone]').forEach(x=>x.onclick=()=>openChat(x.dataset.phone));
+ }
+ if(tab==='contacts'){
+  c.innerHTML=`<h2>Контакты</h2>
+  <div class="panel">
+   <h3>Добавить друга</h3>
+   <input id="friendName" placeholder="Имя друга">
+   <input id="friendPhone" placeholder="Номер телефона">
+   <button class="full" id="add">Добавить</button>
+   <button class="full light" id="invite">Пригласить друга</button>
+   <p class="muted">Пока контакты сохраняются только на этом устройстве.</p>
+  </div>
+  <div class="panel">${contacts.map(x=>`<div class="row"><div class="avatar">${safe(x.name[0])}</div><div class="grow"><b>${safe(x.name)}</b><div class="muted">${safe(x.phone)}</div></div></div>`).join('')||'Нет контактов'}</div>`;
+  $('add').onclick=()=>{
+   let name=$('friendName').value.trim(),phone=$('friendPhone').value.trim();
+   if(!name||!phone){alert('Заполни оба поля');return}
+   if(contacts.some(x=>x.phone===phone)){alert('Контакт уже добавлен');return}
+   contacts.push({name,phone});save();show('contacts');
+  };
+  $('invite').onclick=()=>{
+   let text='Привет! Давай общаться в WASAP!';
+   if(navigator.share)navigator.share({title:'WASAP',text});
+   else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert('Приглашение скопировано'));
+   else alert(text);
+  };
+ }
+ if(tab==='calls'){
+  c.innerHTML='<h2>Звонки</h2><div class="panel"><h2>☎</h2><p>Здесь появятся аудио- и видеозвонки. Для настоящих звонков понадобится сервер и WebRTC.</p></div>';
+ }
+ if(tab==='gifts'){
+  let gifts=['🌹','🎁','💎','🧸','🎂','🚗','⭐','💐'];
+  c.innerHTML='<h2>Подарки</h2><div class="panel"><p>Выбери подарок:</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">'+gifts.map(g=>`<button class="light gift" style="font-size:28px">${g}</button>`).join('')+'</div></div>';
+  c.querySelectorAll('.gift').forEach(b=>b.onclick=()=>alert('Выбран подарок '+b.textContent));
+ }
+ if(tab==='profile'){
+  c.innerHTML=`<h2>Профиль</h2><div class="panel" style="text-align:center"><div class="avatar" style="margin:auto;width:75px;height:75px">${safe(user.first[0])}</div><h2>${safe(user.first+' '+user.last)}</h2><p>${safe(user.phone)}</p><p class="muted">Профиль WASAP</p></div>`;
+ }
+ if(tab==='settings'){
+  c.innerHTML='<h2>Настройки</h2><div class="panel"><b>WASAP</b><p class="muted">Версия 0.1 · HTML</p><p class="muted">Настоящая синхронизация между телефонами, SMS-подтверждение и звонки потребуют подключения сервера.</p><button class="full danger" id="logout">Выйти</button></div>';
+  $('logout').onclick=()=>{if(confirm('Выйти?')){ $('app').classList.add('hidden');$('auth').classList.remove('hidden');mode(false)}};
+ }
+}
+
+function openChat(phone){
+ chatPhone=phone;
+ let contact=contacts.find(x=>x.phone===phone);
+ let arr=messages[phone]||[];
+ $('content').innerHTML=`<button class="light" id="back">← Назад</button><h2>${safe(contact.name)}</h2><div id="thread" style="min-height:55vh">${arr.map(x=>`<div class="message ${x.mine?'mine':''}">${safe(x.text)}</div>`).join('')}</div><div style="display:flex;gap:7px"><input id="message" placeholder="Сообщение..."><button id="send">➤</button></div>`;
+ $('back').onclick=()=>show('chats');
+ $('send').onclick=send;
+ $('message').onkeydown=e=>{if(e.key==='Enter')send()};
+}
+function send(){
+ let input=$('message'),text=input.value.trim();
+ if(!text)return;
+ (messages[chatPhone]??=[]).push({text,mine:true});
+ save();openChat(chatPhone);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+if(user)mode(false);
+</script>
+</body>
+</html>
