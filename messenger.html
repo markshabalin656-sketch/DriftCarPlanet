@@ -62,6 +62,7 @@ button{border:0;border-radius:13px;background:var(--accent);color:white;font-wei
  </div>
 </section>
 <script type="module">
+// Связь: облегчённая версия чата
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL='https://dfeykezocvrrkmyuvril.supabase.co';
 const SUPABASE_KEY='sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1';
@@ -77,13 +78,13 @@ function addMessage(d){
  rendered.add(String(d.id));
  const mine=d.user_id===session?.user?.id;
  const wrap=document.createElement('div');wrap.className='msg'+(mine?' mine':'');
- const author=document.createElement('div');author.className='author';author.textContent=d.nickname||'Пользователь';if(d.avatar_url){const av=document.createElement('img');av.src=d.avatar_url;av.alt='';av.style.cssText='width:22px;height:22px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:6px';author.prepend(av);}
+ const author=document.createElement('div');author.className='author';author.textContent=d.nickname||'Пользователь';if(d.avatar_url){const av=document.createElement('img');av.src=d.avatar_url;av.alt='';av.loading='lazy';av.style.cssText='width:22px;height:22px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:6px';author.prepend(av);}
  const body=document.createElement('div');body.className='body';body.textContent=d.body||'';
  wrap.append(author,body);
  if(d.media_url){const img=document.createElement('img');img.src=d.media_url;img.alt='Отправленная фотография';img.loading='lazy';wrap.append(img);}
  const time=document.createElement('div');time.className='time';time.textContent=new Date(d.created_at||Date.now()).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
  wrap.append(time);messages.append(wrap);
- while(messages.querySelectorAll('.msg').length>150)messages.querySelector('.msg')?.remove();
+ while(messages.querySelectorAll('.msg').length>100)messages.querySelector('.msg')?.remove();
  messages.scrollTop=messages.scrollHeight;
 }
 async function startChat(){
@@ -99,7 +100,7 @@ async function startChat(){
    $('status').textContent='В сети';send.disabled=false;
    await channel.track({nickname:currentNick(),joined_at:new Date().toISOString()});
    messages.innerHTML='';rendered.clear();
-   const {data,error}=await supabase.from('svyaz_messages').select('id,nickname,body,media_url,media_type,avatar_url,user_id,created_at').order('id',{ascending:false}).limit(100);
+   const {data,error}=await supabase.from('svyaz_messages').select('id,nickname,body,media_url,media_type,avatar_url,user_id,created_at').order('id',{ascending:false}).limit(50);
    if(error){notice('Не удалось загрузить историю: '+error.message);return;}
    (data||[]).reverse().forEach(addMessage);
    if(!data?.length)notice('Ты вошёл как '+currentNick()+'. Напиши первое сообщение!');
