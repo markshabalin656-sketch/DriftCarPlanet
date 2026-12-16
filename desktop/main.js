@@ -20,6 +20,9 @@ function createWindow() {
   });
 
   win.once('ready-to-show', () => win.show());
+  win.webContents.on('did-fail-load', (_event, code, description) => {
+    console.error('Не удалось загрузить Связь:', code, description);
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
