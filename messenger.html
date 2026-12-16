@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Связь — мессенджер</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#263650;--text:#eef4ff;--muted:#91a2bc;--accent:#5b8cff;--green:#32c48d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+body{display:flex;justify-content:center}.app{width:100%;max-width:760px;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#111c2e,#0b1220 55%)}
+header{padding:15px 17px 13px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,#77a7ff,#5268ed);display:grid;place-items:center;font-size:23px;box-shadow:0 7px 25px #426be844}
+.brand{font-size:20px;font-weight:800}.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.status{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#e2a84a}.dot.online{background:var(--green);box-shadow:0 0 10px #32c48d88}
+.room{padding:11px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e2b40;color:var(--muted);font-size:13px}
+.room strong{color:var(--text);font-weight:650}
+#messages{flex:1;overflow:auto;padding:17px 14px 12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.notice{align-self:center;color:#8395b1;background:#17243a;border:1px solid #263650;padding:7px 12px;border-radius:14px;font-size:12px;text-align:center;max-width:92%}
+.msg{max-width:84%;align-self:flex-start;background:#1a2940;border:1px solid #293b58;border-radius:17px 17px 17px 5px;padding:9px 12px;overflow-wrap:anywhere;box-shadow:0 3px 12px #0002}
+.msg.mine{align-self:flex-end;background:#254b8e;border-color:#3765ad;border-radius:17px 17px 5px 17px}
+.author{font-size:12px;font-weight:750;color:#9fc0ff;margin-bottom:3px}.mine .author{color:#d2e1ff}
+.body{white-space:pre-wrap;line-height:1.4}.time{font-size:10px;color:#aab8ce;text-align:right;margin-top:5px}
+.composer{padding:11px 12px calc(11px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#101a2a;display:flex;gap:9px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:120px;min-height:46px;border:1px solid #31425e;border-radius:16px;background:#17243a;color:var(--text);padding:12px 14px;font:16px system-ui;outline:none}
+textarea:focus{border-color:var(--accent)}button{border:0;border-radius:15px;background:var(--accent);color:white;font-weight:750;padding:0 17px;height:46px;font-size:15px}
+button:disabled{opacity:.45}.foot{padding:0 14px 8px;background:#101a2a;color:#71829d;font-size:10px;text-align:center}
+@media(min-width:600px){.app{margin:12px;height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:24px;overflow:hidden}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">✉</div>
+ <div><div class="brand">Связь</div><div class="sub">Мессенджер без регистрации</div></div>
+ <div class="status"><span class="dot" id="dot"></span><span id="connection">Подключаемся…</span></div>
+</header>
+<div class="room"><span>🌐 <strong>Общий чат</strong></span><span id="people">В сети: —</span></div>
+<main id="messages"><div class="notice">Подключаемся к общему чату…</div></main>
+<div class="composer">
+ <textarea id="input" rows="1" maxlength="1000" placeholder="Написать сообщение…"></textarea>
+ <button id="send" disabled>➤</button>
+</div>
+<div class="foot">Сообщения сохраняются в чате и видны всем участникам. Не отправляй пароли и личные данные.</div>
+</div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL = 'https://dfeykezocvrrkmyuvril.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const messages = $('messages'), input = $('input'), send = $('send');
+let nick = localStorage.getItem('svyaz_nick_v1');
+if (!nick) {
+  const names = ['Лис','Кот','Волк','Панда','Сова','Тигр','Барс','Ёж','Дельфин','Сокол'];
+  nick = names[Math.floor(Math.random()*names.length)] + '_' + Math.floor(100+Math.random()*900);
+  localStorage.setItem('svyaz_nick_v1', nick);
+}
+let ready = false, lastSent = 0;
+const rendered = new Set();
+function notice(text) {
+  const el=document.createElement('div'); el.className='notice'; el.textContent=text;
+  messages.append(el); messages.scrollTop=messages.scrollHeight;
+}
+function addMessage(data) {
+  if (!data || !Number.isFinite(Number(data.id)) || rendered.has(String(data.id))) return;
+  if (typeof data.body !== 'string' || typeof data.nickname !== 'string') return;
+  rendered.add(String(data.id));
+  const wrap=document.createElement('div'); wrap.className='msg'+(data.nickname===nick?' mine':'');
+  const author=document.createElement('div'); author.className='author'; author.textContent=data.nickname;
+  const body=document.createElement('div'); body.className='body'; body.textContent=data.body;
+  const time=document.createElement('div'); time.className='time';
+  time.textContent=new Date(data.created_at||Date.now()).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  wrap.append(author,body,time); messages.append(wrap);
+  while (messages.querySelectorAll('.msg').length > 150) messages.querySelector('.msg')?.remove();
+  messages.scrollTop=messages.scrollHeight;
+}
+const channel = supabase.channel('svyaz-room-main', {config:{presence:{key:nick}}});
+channel
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'svyaz_messages'},payload=>addMessage(payload.new))
+ .on('presence',{event:'sync'},()=>{$('people').textContent='В сети: '+Object.keys(channel.presenceState()).length;})
+ .subscribe(async status=>{
+   if(status==='SUBSCRIBED'){
+     ready=true; send.disabled=false; $('dot').classList.add('online'); $('connection').textContent='В сети';
+     await channel.track({nickname:nick,joined_at:new Date().toISOString()});
+     messages.innerHTML='';
+     const {data,error}=await supabase.from('svyaz_messages').select('id,nickname,body,created_at').order('id',{ascending:false}).limit(100);
+     if(error){notice('Не удалось загрузить историю: '+error.message);return;}
+     (data||[]).reverse().forEach(addMessage);
+     if(!data?.length) notice('Ты вошёл как '+nick+'. Напиши первое сообщение!');
+   } else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+     ready=false; send.disabled=true; $('dot').classList.remove('online'); $('connection').textContent='Нет связи';
+   }
+ });
+async function sendMessage(){
+ const body=input.value.trim(); if(!body||!ready)return;
+ if(Date.now()-lastSent<900)return;
+ lastSent=Date.now(); send.disabled=true;
+ const {data,error}=await supabase.from('svyaz_messages').insert({nickname:nick,body}).select('id,nickname,body,created_at').single();
+ if(error){notice('Сообщение не отправлено: '+error.message);}
+ else {addMessage(data);input.value='';input.style.height='46px';}
+ send.disabled=!ready;input.focus();
+}
+send.addEventListener('click',sendMessage);
+input.addEventListener('input',()=>{input.style.height='46px';input.style.height=Math.min(input.scrollHeight,120)+'px';});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+window.addEventListener('beforeunload',()=>{supabase.removeChannel(channel);});
+</script>
+</body>
+</html>
