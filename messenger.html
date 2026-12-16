@@ -18,13 +18,13 @@ header{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-
 .msg img{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:11px;margin-top:5px}.composer{padding:10px 10px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#101a2a;display:flex;gap:7px;align-items:flex-end}
 textarea{flex:1;resize:none;max-height:110px;min-height:44px;border:1px solid #31425e;border-radius:15px;background:#17243a;color:var(--text);padding:11px 12px;font:16px system-ui;outline:none}
 button{border:0;border-radius:13px;background:var(--accent);color:white;font-weight:750;padding:0 13px;height:44px;font-size:15px}button:disabled{opacity:.45}.tool{background:#263751;padding:0 12px;font-size:19px}.foot{padding:0 12px 7px;background:#101a2a;color:#71829d;font-size:10px;text-align:center}
-.auth{position:fixed;inset:0;z-index:5;background:#080e19;display:flex;align-items:center;justify-content:center;padding:20px}.authbox{width:100%;max-width:390px;background:#111c2e;border:1px solid #2a3c59;border-radius:22px;padding:23px;box-shadow:0 20px 70px #0008}.authbox h1{margin:0 0 7px;font-size:25px}.authbox p{color:#9eafc9;font-size:13px;line-height:1.5}.authbox input{width:100%;height:48px;margin:7px 0;border-radius:12px;border:1px solid #344966;background:#0d1728;color:white;padding:0 13px;font-size:16px}.authbox button{width:100%;height:48px;margin-top:9px}.secondary{background:#293b56}.hidden{display:none!important}.preview{padding:7px 12px;background:#101a2a;display:flex;align-items:center;gap:9px;color:#b9c9df;font-size:12px}.preview img{width:46px;height:46px;object-fit:cover;border-radius:8px}.preview button{height:32px;padding:0 10px;margin-left:auto}
+.auth{position:fixed;inset:0;z-index:5;background:#080e19;display:flex;align-items:center;justify-content:center;padding:20px}.authbox{width:100%;max-width:390px;background:#111c2e;border:1px solid #2a3c59;border-radius:22px;padding:23px;box-shadow:0 20px 70px #0008}.authbox h1{margin:0 0 7px;font-size:25px}.authTabs{display:flex;gap:8px;margin:12px 0}.authTabs button{flex:1}.avatarPick{display:block;color:#aebed5;font-size:13px;margin:10px 0}.avatarPick input{height:auto;padding:10px}.authbox input{display:block}.authbox p{color:#9eafc9;font-size:13px;line-height:1.5}.authbox input{width:100%;height:48px;margin:7px 0;border-radius:12px;border:1px solid #344966;background:#0d1728;color:white;padding:0 13px;font-size:16px}.authbox button{width:100%;height:48px;margin-top:9px}.secondary{background:#293b56}.hidden{display:none!important}.preview{padding:7px 12px;background:#101a2a;display:flex;align-items:center;gap:9px;color:#b9c9df;font-size:12px}.preview img{width:46px;height:46px;object-fit:cover;border-radius:8px}.preview button{height:32px;padding:0 10px;margin-left:auto}
 @media(min-width:600px){.app{margin:12px;height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:24px;overflow:hidden}}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="logo">✉</div><div><div class="brand">Связь</div><div class="sub">Мессенджер</div></div><div class="status" id="status">Не подключено</div><button id="logout" class="tool hidden" title="Выйти">↪</button></header>
+<header><div class="logo">✉</div><div><div class="brand">Связь</div><div class="sub">Мессенджер</div></div><div class="status" id="status">Не подключено</div><button id="avatarBtn" class="tool hidden" title="Изменить аватар">👤</button><input id="avatarChange" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="logout" class="tool hidden" title="Выйти">↪</button></header>
 <div class="room"><span>🌐 <strong>Общий чат</strong></span><span id="people">В сети: —</span></div>
 <main id="messages"><div class="notice">Загружаем чат…</div></main>
 <div id="preview" class="preview hidden"><img id="previewImg" alt="Предпросмотр"><span id="previewName"></span><button id="clearPhoto" class="secondary">Убрать</button></div>
@@ -41,9 +41,23 @@ button{border:0;border-radius:13px;background:var(--accent);color:white;font-wei
 <section class="auth" id="auth">
  <div class="authbox">
   <h1>Добро пожаловать в «Связь»</h1>
-  <p id="authHint">Введи номер телефона в международном формате, например +49… Мы отправим SMS с кодом. После подтверждения это будет твой аккаунт.</p>
-  <div id="phoneStep"><input id="phone" type="tel" autocomplete="tel" placeholder="+49 123 456789" maxlength="20"><input id="newNick" autocomplete="nickname" placeholder="Твой ник (необязательно)" maxlength="32"><button id="requestCode">Получить код по SMS</button></div>
-  <div id="codeStep" class="hidden"><input id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Код из SMS" maxlength="6"><button id="verifyCode">Войти в аккаунт</button><button id="backPhone" class="secondary">Изменить номер</button></div>
+  <p id="authHint">Создай аккаунт: имя, фамилия, никнейм, почта и пароль.</p>
+  <div class="authTabs"><button id="showRegister">Регистрация</button><button id="showLogin" class="secondary">Вход</button></div>
+  <div id="registerForm">
+   <input id="firstName" autocomplete="given-name" placeholder="Имя" maxlength="40">
+   <input id="lastName" autocomplete="family-name" placeholder="Фамилия" maxlength="50">
+   <input id="nickname" autocomplete="nickname" placeholder="Никнейм" maxlength="32">
+   <input id="email" type="email" autocomplete="email" placeholder="Электронная почта">
+   <input id="password" type="password" autocomplete="new-password" placeholder="Придумай пароль (минимум 8 символов)">
+   <input id="password2" type="password" autocomplete="new-password" placeholder="Повтори пароль">
+   <label class="avatarPick">🖼️ Аватарка (необязательно)<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <button id="registerBtn">Создать аккаунт</button>
+  </div>
+  <div id="loginForm" class="hidden">
+   <input id="loginEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+   <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Пароль">
+   <button id="loginBtn">Войти</button>
+  </div>
   <p id="authError" role="status"></p>
  </div>
 </section>
@@ -57,13 +71,13 @@ const messages=$('messages'),input=$('input'),send=$('send');
 let session=null,channel=null,selectedFile=null,lastSent=0;
 const rendered=new Set();
 function notice(t){const el=document.createElement('div');el.className='notice';el.textContent=t;messages.append(el);messages.scrollTop=messages.scrollHeight;}
-function currentNick(){return (session?.user?.user_metadata?.nickname||('Пользователь '+(session?.user?.phone||'').slice(-4))).slice(0,32);}
+function currentNick(){const m=session?.user?.user_metadata||{};return (m.nickname||[m.first_name,m.last_name].filter(Boolean).join(' ')||'Пользователь').slice(0,32);}
 function addMessage(d){
  if(!d||!Number.isFinite(Number(d.id))||rendered.has(String(d.id)))return;
  rendered.add(String(d.id));
  const mine=d.user_id===session?.user?.id;
  const wrap=document.createElement('div');wrap.className='msg'+(mine?' mine':'');
- const author=document.createElement('div');author.className='author';author.textContent=d.nickname||'Пользователь';
+ const author=document.createElement('div');author.className='author';author.textContent=d.nickname||'Пользователь';if(d.avatar_url){const av=document.createElement('img');av.src=d.avatar_url;av.alt='';av.style.cssText='width:22px;height:22px;object-fit:cover;border-radius:50%;vertical-align:middle;margin-right:6px';author.prepend(av);}
  const body=document.createElement('div');body.className='body';body.textContent=d.body||'';
  wrap.append(author,body);
  if(d.media_url){const img=document.createElement('img');img.src=d.media_url;img.alt='Отправленная фотография';img.loading='lazy';wrap.append(img);}
@@ -74,7 +88,7 @@ function addMessage(d){
 }
 async function startChat(){
  if(!session)return;
- $('auth').classList.add('hidden');$('logout').classList.remove('hidden');
+ $('auth').classList.add('hidden');$('logout').classList.remove('hidden');$('avatarBtn').classList.remove('hidden');
  $('status').textContent='Подключаемся…';send.disabled=true;
  if(channel)await supabase.removeChannel(channel);
  channel=supabase.channel('svyaz-room-main',{config:{presence:{key:session.user.id}}});
@@ -85,7 +99,7 @@ async function startChat(){
    $('status').textContent='В сети';send.disabled=false;
    await channel.track({nickname:currentNick(),joined_at:new Date().toISOString()});
    messages.innerHTML='';rendered.clear();
-   const {data,error}=await supabase.from('svyaz_messages').select('id,nickname,body,media_url,media_type,user_id,created_at').order('id',{ascending:false}).limit(100);
+   const {data,error}=await supabase.from('svyaz_messages').select('id,nickname,body,media_url,media_type,avatar_url,user_id,created_at').order('id',{ascending:false}).limit(100);
    if(error){notice('Не удалось загрузить историю: '+error.message);return;}
    (data||[]).reverse().forEach(addMessage);
    if(!data?.length)notice('Ты вошёл как '+currentNick()+'. Напиши первое сообщение!');
@@ -93,27 +107,58 @@ async function startChat(){
  });
 }
 function showAuthError(t){$('authError').textContent=t;}
-$('requestCode').addEventListener('click',async()=>{
- const phone=$('phone').value.trim().replace(/[\s()-]/g,'');
- if(!/^\+[1-9]\d{7,14}$/.test(phone)){showAuthError('Введи номер с кодом страны, например +49…');return;}
- $('requestCode').disabled=true;showAuthError('Отправляем SMS…');
- const nickname=$('newNick').value.trim().slice(0,32);
- const {error}=await supabase.auth.signInWithOtp({phone,options:{data:nickname?{nickname}:{}}});
- $('requestCode').disabled=false;
- if(error){showAuthError('Не удалось отправить SMS: '+error.message+' Проверь, включён ли Phone Auth и настроен ли SMS-провайдер в Supabase.');return;}
- $('phoneStep').classList.add('hidden');$('codeStep').classList.remove('hidden');$('authHint').textContent='Введи шестизначный код из SMS для номера '+phone+'.';
- $('authError').textContent='SMS отправлено. Проверь сообщения.';
-});
-$('verifyCode').addEventListener('click',async()=>{
- const phone=$('phone').value.trim().replace(/[\s()-]/g,'');const token=$('otp').value.trim();
- if(!/^\d{6}$/.test(token)){showAuthError('Введи шестизначный код.');return;}
- $('verifyCode').disabled=true;showAuthError('Проверяем код…');
- const {data,error}=await supabase.auth.verifyOtp({phone,token,type:'sms'});
- $('verifyCode').disabled=false;
- if(error){showAuthError('Код не подошёл: '+error.message);return;}
+function setAuthMode(mode){
+ const reg=mode==='register';$('registerForm').classList.toggle('hidden',!reg);$('loginForm').classList.toggle('hidden',reg);
+ $('showRegister').classList.toggle('secondary',!reg);$('showLogin').classList.toggle('secondary',reg);
+ $('authHint').textContent=reg?'Создай аккаунт: имя, фамилия, никнейм, почта и пароль.':'Введи почту и пароль, чтобы войти в свой аккаунт.';showAuthError('');
+}
+$('showRegister').onclick=()=>setAuthMode('register');$('showLogin').onclick=()=>setAuthMode('login');
+async function uploadAvatar(file){
+ if(!file||!session)return null;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){showAuthError('Аватарка должна быть JPG, PNG или WebP до 8 МБ.');return null;}
+ const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+ const path=session.user.id+'/avatar-'+Date.now()+'.'+ext;
+ const {error}=await supabase.storage.from('svyaz-photos').upload(path,file,{contentType:file.type,upsert:true});
+ if(error){showAuthError('Не удалось загрузить аватар: '+error.message);return null;}
+ return supabase.storage.from('svyaz-photos').getPublicUrl(path).data.publicUrl;
+}
+async function saveAvatar(file){
+ const url=await uploadAvatar(file);if(!url)return;
+ const {error}=await supabase.auth.updateUser({data:{avatar_url:url}});
+ if(error){showAuthError('Аватар загрузился, но профиль не обновился: '+error.message);return;}
+ session.user.user_metadata.avatar_url=url;showAuthError('Аватар обновлён.');
+}
+$('registerBtn').onclick=async()=>{
+ const first_name=$('firstName').value.trim(),last_name=$('lastName').value.trim(),nickname=$('nickname').value.trim();
+ const email=$('email').value.trim().toLowerCase(),password=$('password').value,password2=$('password2').value;
+ if(!first_name||!last_name||!nickname||!email||!password){showAuthError('Заполни имя, фамилию, никнейм, почту и пароль.');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showAuthError('Проверь адрес электронной почты.');return;}
+ if(password.length<8){showAuthError('Пароль должен быть не короче 8 символов.');return;}
+ if(password!==password2){showAuthError('Пароли не совпадают.');return;}
+ $('registerBtn').disabled=true;showAuthError('Создаём аккаунт…');
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:{first_name,last_name,nickname}}});
+ $('registerBtn').disabled=false;
+ if(error){showAuthError('Не удалось создать аккаунт: '+error.message);return;}
+ if(data.session){
+  session=data.session;
+  const file=$('avatarFile').files?.[0];if(file)await saveAvatar(file);
+  await startChat();
+ }else{
+  showAuthError('Аккаунт создан! Проверь почту и перейди по ссылке подтверждения. Затем вернись сюда и нажми «Вход».');
+  setAuthMode('login');$('loginEmail').value=email;
+ }
+};
+$('loginBtn').onclick=async()=>{
+ const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
+ if(!email||!password){showAuthError('Введи почту и пароль.');return;}
+ $('loginBtn').disabled=true;showAuthError('Входим…');
+ const {data,error}=await supabase.auth.signInWithPassword({email,password});
+ $('loginBtn').disabled=false;
+ if(error){showAuthError('Не удалось войти: '+error.message);return;}
  session=data.session;await startChat();
-});
-$('backPhone').addEventListener('click',()=>{$('codeStep').classList.add('hidden');$('phoneStep').classList.remove('hidden');showAuthError('');});
+};
+$('avatarBtn').onclick=()=>$('avatarChange').click();
+$('avatarChange').onchange=async e=>{const file=e.target.files?.[0];if(file)await saveAvatar(file);e.target.value='';};
 $('logout').addEventListener('click',async()=>{if(channel)await supabase.removeChannel(channel);await supabase.auth.signOut();session=null;location.reload();});
 async function chooseFile(file){
  if(!file)return;
@@ -135,7 +180,7 @@ async function sendMessage(){
   if(uploadError){notice('Фото не загрузилось: '+uploadError.message);send.disabled=false;return;}
   media_url=supabase.storage.from('svyaz-photos').getPublicUrl(path).data.publicUrl;media_type=selectedFile.type;
  }
- const payload={nickname:currentNick(),body:body||(selectedFile?'📷 Фото':''),user_id:session.user.id,media_url,media_type};
+ const payload={nickname:currentNick(),body:body||(selectedFile?'📷 Фото':''),user_id:session.user.id,media_url,media_type,avatar_url:session.user.user_metadata?.avatar_url||null};
  const {data,error}=await supabase.from('svyaz_messages').insert(payload).select('id,nickname,body,media_url,media_type,user_id,created_at').single();
  if(error)notice('Не отправлено: '+error.message);
  else{addMessage(data);input.value='';input.style.height='44px';if(selectedFile)$('clearPhoto').click();}
@@ -145,7 +190,7 @@ send.addEventListener('click',sendMessage);
 input.addEventListener('input',()=>{input.style.height='44px';input.style.height=Math.min(input.scrollHeight,110)+'px';});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
 const {data:{session:existing}}=await supabase.auth.getSession();
-if(existing){session=existing;await startChat();}
+if(existing){session=existing;await startChat();$('avatarBtn').classList.remove('hidden');}
 supabase.auth.onAuthStateChange((_event,newSession)=>{if(newSession&&!session){session=newSession;startChat();}});
 window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);});
 </script>
