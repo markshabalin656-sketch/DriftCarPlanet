@@ -1,0 +1,6 @@
+{
+  "appId": "com.markshabalin.svyaz",
+  "appName": "Связь",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
