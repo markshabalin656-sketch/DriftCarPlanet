@@ -65,7 +65,7 @@ header{font-size:17px}
       </div>
     </form>
 
-    <div class="auth-note" id="authNote" aria-live="polite"></div>
+    <div class="auth-note" id="authNote" aria-live="polite">Проверка JavaScript: ещё не запущен.</div>
   </div>
 </section>
 
@@ -93,6 +93,8 @@ header{font-size:17px}
 </main>
 
 <script>
+document.getElementById("authNote").textContent = "JavaScript запущен. Кнопки готовы.";
+
 const SUPABASE_URL = "https://dfeykezocvrrkmyuvril.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1";
 
@@ -237,8 +239,8 @@ async function authenticate(mode) {
   }
 }
 
-document.getElementById("signIn").addEventListener("click", () => authenticate("signin"));
-document.getElementById("signUp").addEventListener("click", () => authenticate("signup"));
+document.getElementById("signIn").addEventListener("click", () => { authNote.textContent = "Нажата кнопка «Войти»…"; authenticate("signin"); });
+document.getElementById("signUp").addEventListener("click", () => { authNote.textContent = "Нажата кнопка «Регистрация»…"; authenticate("signup"); });
 authForm.addEventListener("submit", event => {
   event.preventDefault();
   authenticate("signin");
