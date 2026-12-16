@@ -5,10 +5,46 @@ const SUPABASE_KEY='sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const messages=$('messages'),input=$('input'),send=$('send');
-let session=null,channel=null,selectedFile=null,lastSent=0,activeConversation=null,activePartner=null,chatCache=[],favoriteIds=new Set(),listMode='chats';
+let session=null,channel=null,globalMessageChannel=null,selectedFile=null,lastSent=0,activeConversation=null,activePartner=null,chatCache=[],favoriteIds=new Set(),listMode='chats';
 const rendered=new Set();
 function notice(t){const el=document.createElement('div');el.className='notice';el.textContent=t;messages.append(el);messages.scrollTop=messages.scrollHeight;}
 function currentNick(){const m=session?.user?.user_metadata||{};return (m.nickname||m.username||'Пользователь').slice(0,32);}
+
+function showToast(text){
+ const toast=document.createElement('div');toast.className='svyaz-toast';toast.textContent=text;
+ document.body.append(toast);setTimeout(()=>toast.remove(),4500);
+}
+function notifyNewMessage(row,chat){
+ const text=(row.body|| (row.media_url?'📷 Фото':'Новое сообщение')).slice(0,140);
+ showToast('@'+chat.name+': '+text);
+ if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&document.visibilityState!=='visible'){
+  try{new Notification('Новое сообщение от @'+chat.name,{body:text,tag:'svyaz-'+row.conversation_id});}catch(e){console.warn('Notification error',e);}
+ }
+}
+async function enableNotifications(){
+ if(typeof Notification==='undefined'){showToast('Системные уведомления не поддерживаются в этой версии.');return;}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission==='granted')showToast('Уведомления включены на этом устройстве.');
+  else showToast('Разреши уведомления в настройках устройства или браузера.');
+ }catch(e){showToast('Не удалось включить уведомления.');}
+}
+async function handleGlobalMessage(payload){
+ const row=payload?.new;if(!row||row.sender_id===session?.user?.id)return;
+ let chat=chatCache.find(c=>c.id===row.conversation_id);
+ if(!chat){await loadChats();chat=chatCache.find(c=>c.id===row.conversation_id);}
+ if(!chat)return;
+ chat.last=row.body||(row.media_url?'📷 Фото':'Новое сообщение');renderChatList();
+ if(activeConversation===row.conversation_id){addMessage(row);return;}
+ notifyNewMessage(row,chat);
+}
+function startGlobalMessageListener(){
+ if(globalMessageChannel){supabase.removeChannel(globalMessageChannel);globalMessageChannel=null;}
+ globalMessageChannel=supabase.channel('svyaz-all-messages-'+session.user.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'svyaz_direct_messages'},handleGlobalMessage)
+  .subscribe();
+}
+
 function addMessage(d){
  if(!d||!Number.isFinite(Number(d.id))||rendered.has(String(d.id)))return;
  rendered.add(String(d.id));
@@ -66,6 +102,7 @@ async function openConversation(id,name,partnerId){
  channel=supabase.channel('svyaz-direct-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'svyaz_direct_messages',filter:'conversation_id=eq.'+id},p=>addMessage(p.new)).subscribe();
  renderChatList();
 }
+$('enableNotifications').onclick=enableNotifications;
 $('searchUser').onclick=searchUsers;$('userSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchUsers();});
 $('tabChats').onclick=()=>{listMode='chats';$('tabChats').classList.remove('secondary');$('tabFavorites').classList.add('secondary');renderChatList();};
 $('tabFavorites').onclick=()=>{listMode='favorites';$('tabFavorites').classList.remove('secondary');$('tabChats').classList.add('secondary');renderChatList();};
@@ -82,6 +119,7 @@ async function startChat(){
  $('auth').classList.add('hidden');$('logout').classList.remove('hidden');$('avatarBtn').classList.remove('hidden');
  $('status').textContent='Подключено';send.disabled=true;input.disabled=true;
  await loadChats();
+ startGlobalMessageListener();
  messages.innerHTML='<div class="notice">Найди человека по логину, чтобы начать личную переписку.</div>';
 }
 function showAuthError(t){$('authError').textContent=t;}
@@ -156,7 +194,7 @@ $('loginBtn').onclick=async()=>{
 };
 $('avatarBtn').onclick=()=>$('avatarChange').click();
 $('avatarChange').onchange=async e=>{const file=e.target.files?.[0];if(file)await saveAvatar(file);e.target.value='';};
-$('logout').addEventListener('click',async()=>{if(channel)await supabase.removeChannel(channel);await supabase.auth.signOut();session=null;location.reload();});
+$('logout').addEventListener('click',async()=>{if(channel)await supabase.removeChannel(channel);if(globalMessageChannel)await supabase.removeChannel(globalMessageChannel);await supabase.auth.signOut();session=null;location.reload();});
 async function chooseFile(file){
  if(!file)return;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){notice('Поддерживаются JPG, PNG и WebP.');return;}
@@ -189,4 +227,4 @@ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventD
 const {data:{session:existing}}=await supabase.auth.getSession();
 if(existing){session=existing;await startChat();$('avatarBtn').classList.remove('hidden');}
 supabase.auth.onAuthStateChange((_event,newSession)=>{if(newSession&&!session){session=newSession;startChat();}});
-window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);});
+window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);if(globalMessageChannel)supabase.removeChannel(globalMessageChannel);});
