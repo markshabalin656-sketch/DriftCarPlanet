@@ -1,184 +1,377 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WASAP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111318">
+<title>Astra Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#edf2f8;color:#172033;font-family:Arial}
-header{background:#1677ff;color:white;padding:20px;font-size:25px;font-weight:bold}
-header small{display:block;font-size:12px;font-weight:normal}
-main{padding:16px;padding-bottom:90px;max-width:550px;margin:auto}
-.panel{background:white;border-radius:17px;padding:17px;margin-bottom:14px}
-h2{margin-top:0}
-input{width:100%;padding:14px;margin:6px 0;border:1px solid #ddd;border-radius:11px;font-size:16px}
-button{border:0;border-radius:11px;padding:13px;background:#1677ff;color:white;font-size:15px;font-weight:bold}
-.full{width:100%;margin-top:8px}
-.light{background:#e8f1ff;color:#1677ff}
-.danger{background:#ffe9e9;color:#c22}
-nav{position:fixed;bottom:0;background:white;width:100%;display:flex;justify-content:space-around;padding:10px 0;box-shadow:0 -2px 10px #0001}
-nav button{background:white;color:#65748b;font-size:11px;padding:5px}
-nav button span{display:block;font-size:21px}
-nav button.active{color:#1677ff}
+body{margin:0;min-height:100vh;background:#111318;color:#f4f4f5;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:850px;height:100dvh;display:flex;flex-direction:column;padding:0 14px}
+header{min-height:62px;display:flex;align-items:center;gap:11px;border-bottom:1px solid #292c34;font-weight:700;font-size:19px}
+.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#155e4b;color:#d1fae5}
+.status{margin-left:auto;font-size:12px;color:#9ca3af;font-weight:500}
+#messages{flex:1;overflow-y:auto;padding:18px 2px 24px;display:flex;flex-direction:column;gap:14px}
+.message{max-width:88%;padding:12px 15px;border-radius:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.assistant{align-self:flex-start;background:#242832;border-bottom-left-radius:5px}
+.user{align-self:flex-end;background:#17634f;border-bottom-right-radius:5px}
+.error{color:#fecaca;border:1px solid #7f1d1d;background:#351c22}
+.composer-wrap{padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+#chatForm{display:flex;align-items:flex-end;gap:9px;padding:9px;background:#222630;border:1px solid #343946;border-radius:18px}
+textarea{flex:1;resize:none;max-height:140px;min-height:42px;border:0;outline:0;background:transparent;color:#fff;padding:10px 7px;font:inherit;font-size:15px}
+textarea::placeholder{color:#9ca3af}
+button{border:0;border-radius:13px;min-width:44px;height:44px;padding:0 14px;background:#10a37f;color:white;font-size:15px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{text-align:center;color:#858b98;font-size:11px;padding-top:8px}
+.auth-screen{position:fixed;inset:0;background:#111318;display:grid;place-items:center;padding:20px;z-index:5}
+.auth-card{width:min(100%,390px);background:#1b1f28;border:1px solid #343946;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0008}
+.auth-card h1{margin:0 0 8px;font-size:24px}
+.auth-card p{color:#9ca3af;font-size:14px;line-height:1.45}
+.auth-card input{width:100%;height:48px;border-radius:12px;border:1px solid #3b414e;background:#11151c;color:white;padding:0 13px;font-size:15px;margin:7px 0;outline:none}
+.auth-card input:focus{border-color:#10a37f}
+.auth-actions{display:flex;gap:9px;margin-top:12px}
+.auth-actions button{flex:1}
+.secondary{background:#343946}
+.auth-note{min-height:36px;font-size:13px;color:#cbd5e1;margin-top:12px}
+.toolbar{display:flex;align-items:center;gap:8px;margin-left:auto}
+.toolbar .status{margin:0}
+.toolbar button{height:34px;padding:0 10px;font-size:12px;background:#303642}
 .hidden{display:none!important}
-.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
-.avatar{background:#e4efff;color:#1677ff;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:bold}
-.grow{flex:1}
-.muted{color:#8792a3;font-size:13px}
-.message{background:white;padding:11px;border-radius:13px;margin:8px 0;max-width:85%}
-.mine{background:#dceaff;margin-left:auto}
+@media(max-width:480px){
+.app{padding:0 10px}
+.message{max-width:94%}
+header{font-size:17px}
+.toolbar{gap:5px}
+.toolbar button{padding:0 8px}
+}
 </style>
 </head>
 <body>
 
-<div id="auth" style="max-width:450px;margin:30px auto;padding:15px">
- <h1 style="text-align:center;color:#1677ff;font-size:40px">WASAP</h1>
- <div class="panel">
-  <h2 id="authTitle">Регистрация</h2>
-  <div id="regFields">
-   <input id="first" placeholder="Имя">
-   <input id="last" placeholder="Фамилия (необязательно)">
-   <input id="phone" placeholder="Номер телефона" type="tel">
-   <input id="password" placeholder="Пароль" type="password">
-   <input id="repeat" placeholder="Повторите пароль" type="password">
-  </div>
-  <button class="full" id="authButton">Зарегистрироваться</button>
-  <button class="full light" id="switch">Уже есть аккаунт? Войти</button>
-  <p class="muted">Демонстрационная версия. Не используй настоящий пароль: данные хранятся только в браузере.</p>
- </div>
-</div>
+<section class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <h1>✦ Astra Chat</h1>
+    <p>Войди или создай аккаунт, чтобы сохранять переписку и открывать её с другого устройства.</p>
 
-<div id="app" class="hidden">
-<header>WASAP <small id="welcome">Твой мессенджер</small></header>
-<main id="content"></main>
-<nav>
- <button data-tab="chats" class="active"><span>▣</span>Чаты</button>
- <button data-tab="calls"><span>☎</span>Звонки</button>
- <button data-tab="contacts"><span>♙</span>Контакты</button>
- <button data-tab="gifts"><span>🎁</span>Подарки</button>
- <button data-tab="profile"><span>●</span>Профиль</button>
- <button data-tab="settings"><span>⚙</span>Ещё</button>
-</nav>
-</div>
+    <form id="authForm" style="display:block;background:none;border:0;padding:0">
+      <input id="email" type="email" placeholder="Электронная почта" autocomplete="email" required>
+      <input id="password" type="password" placeholder="Пароль (не менее 6 символов)" autocomplete="current-password" minlength="6" required>
+
+      <div class="auth-actions">
+        <button type="button" id="signIn">Войти</button>
+        <button type="button" id="signUp" class="secondary">Регистрация</button>
+      </div>
+    </form>
+
+    <div class="auth-note" id="authNote" aria-live="polite"></div>
+  </div>
+</section>
+
+<main class="app">
+  <header>
+    <div class="logo">✦</div>
+    <span>Astra Chat</span>
+    <div class="toolbar">
+      <span class="status" id="status">Не выполнен вход</span>
+      <button id="signOut" class="hidden" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <section id="messages" aria-live="polite">
+    <div class="message assistant">Привет! Войди в аккаунт, чтобы начать общение.</div>
+  </section>
+
+  <div class="composer-wrap">
+    <form id="chatForm">
+      <textarea id="prompt" rows="1" placeholder="Напиши сообщение..." autocomplete="off" disabled></textarea>
+      <button id="sendButton" type="submit" aria-label="Отправить" disabled>➤</button>
+    </form>
+    <div class="hint">История сохраняется в твоём аккаунте. Не отправляй пароли и личные ключи.</div>
+  </div>
+</main>
 
 <script>
-const $=id=>document.getElementById(id);
-let user=JSON.parse(localStorage.getItem('wasap_user')||'null');
-let contacts=JSON.parse(localStorage.getItem('wasap_contacts')||'[]');
-let messages=JSON.parse(localStorage.getItem('wasap_messages')||'{}');
-let registering=true,chatPhone='';
+const SUPABASE_URL = "https://dfeykezocvrrkmyuvril.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1";
 
-function save(){
- localStorage.setItem('wasap_contacts',JSON.stringify(contacts));
- localStorage.setItem('wasap_messages',JSON.stringify(messages));
-}
-function safe(s){
- return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function mode(reg){
- registering=reg;
- $('regFields').classList.toggle('hidden',!reg);
- $('authTitle').textContent=reg?'Регистрация':'Вход';
- $('authButton').textContent=reg?'Зарегистрироваться':'Войти';
- $('switch').textContent=reg?'Уже есть аккаунт? Войти':'Создать аккаунт';
-}
-$('switch').onclick=()=>mode(!registering);
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
 
-$('authButton').onclick=()=>{
- let phone=$('phone').value.trim();
- let password=$('password').value;
- if(registering){
-  let first=$('first').value.trim();
-  if(!first||!phone||!password){alert('Заполни имя, телефон и пароль');return}
-  if(password!==$('repeat').value){alert('Пароли не совпадают');return}
-  user={first,last:$('last').value.trim(),phone,password};
-  localStorage.setItem('wasap_user',JSON.stringify(user));
-  start();
- }else{
-  if(user&&user.phone===phone&&user.password===password)start();
-  else alert('Неверный номер или пароль');
- }
-};
+const form = document.getElementById("chatForm");
+const promptInput = document.getElementById("prompt");
+const messagesEl = document.getElementById("messages");
+const sendButton = document.getElementById("sendButton");
+const statusEl = document.getElementById("status");
+const authScreen = document.getElementById("authScreen");
+const authNote = document.getElementById("authNote");
+const signOutButton = document.getElementById("signOut");
 
-function start(){
- $('auth').classList.add('hidden');
- $('app').classList.remove('hidden');
- $('welcome').textContent='Привет, '+user.first+'!';
- show('chats');
+const history = [];
+let currentUser = null;
+
+function addMessage(text, role, extraClass = "") {
+  const node = document.createElement("div");
+  node.className = `message ${role} ${extraClass}`.trim();
+  node.textContent = text;
+  messagesEl.appendChild(node);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return node;
 }
 
-function show(tab){
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- let c=$('content');
- if(tab==='chats'){
-  c.innerHTML='<h2>Чаты</h2><div class="panel">'+
-  (contacts.length?contacts.map(x=>`
-  <div class="row" data-phone="${safe(x.phone)}">
-   <div class="avatar">${safe(x.name[0])}</div>
-   <div class="grow"><b>${safe(x.name)}</b><div class="muted">${safe((messages[x.phone]||[]).slice(-1)[0]?.text||x.phone)}</div></div>›
-  </div>`).join(''):'<p class="muted">Чатов пока нет. Добавь друга в контактах.</p>')+'</div>';
-  c.querySelectorAll('[data-phone]').forEach(x=>x.onclick=()=>openChat(x.dataset.phone));
- }
- if(tab==='contacts'){
-  c.innerHTML=`<h2>Контакты</h2>
-  <div class="panel">
-   <h3>Добавить друга</h3>
-   <input id="friendName" placeholder="Имя друга">
-   <input id="friendPhone" placeholder="Номер телефона">
-   <button class="full" id="add">Добавить</button>
-   <button class="full light" id="invite">Пригласить друга</button>
-   <p class="muted">Пока контакты сохраняются только на этом устройстве.</p>
-  </div>
-  <div class="panel">${contacts.map(x=>`<div class="row"><div class="avatar">${safe(x.name[0])}</div><div class="grow"><b>${safe(x.name)}</b><div class="muted">${safe(x.phone)}</div></div></div>`).join('')||'Нет контактов'}</div>`;
-  $('add').onclick=()=>{
-   let name=$('friendName').value.trim(),phone=$('friendPhone').value.trim();
-   if(!name||!phone){alert('Заполни оба поля');return}
-   if(contacts.some(x=>x.phone===phone)){alert('Контакт уже добавлен');return}
-   contacts.push({name,phone});save();show('contacts');
-  };
-  $('invite').onclick=()=>{
-   let text='Привет! Давай общаться в WASAP!';
-   if(navigator.share)navigator.share({title:'WASAP',text});
-   else if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert('Приглашение скопировано'));
-   else alert(text);
-  };
- }
- if(tab==='calls'){
-  c.innerHTML='<h2>Звонки</h2><div class="panel"><h2>☎</h2><p>Здесь появятся аудио- и видеозвонки. Для настоящих звонков понадобится сервер и WebRTC.</p></div>';
- }
- if(tab==='gifts'){
-  let gifts=['🌹','🎁','💎','🧸','🎂','🚗','⭐','💐'];
-  c.innerHTML='<h2>Подарки</h2><div class="panel"><p>Выбери подарок:</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">'+gifts.map(g=>`<button class="light gift" style="font-size:28px">${g}</button>`).join('')+'</div></div>';
-  c.querySelectorAll('.gift').forEach(b=>b.onclick=()=>alert('Выбран подарок '+b.textContent));
- }
- if(tab==='profile'){
-  c.innerHTML=`<h2>Профиль</h2><div class="panel" style="text-align:center"><div class="avatar" style="margin:auto;width:75px;height:75px">${safe(user.first[0])}</div><h2>${safe(user.first+' '+user.last)}</h2><p>${safe(user.phone)}</p><p class="muted">Профиль WASAP</p></div>`;
- }
- if(tab==='settings'){
-  c.innerHTML='<h2>Настройки</h2><div class="panel"><b>WASAP</b><p class="muted">Версия 0.1 · HTML</p><p class="muted">Настоящая синхронизация между телефонами, SMS-подтверждение и звонки потребуют подключения сервера.</p><button class="full danger" id="logout">Выйти</button></div>';
-  $('logout').onclick=()=>{if(confirm('Выйти?')){ $('app').classList.add('hidden');$('auth').classList.remove('hidden');mode(false)}};
- }
+function resetChatView() {
+  messagesEl.replaceChildren();
+  history.length = 0;
 }
 
-function openChat(phone){
- chatPhone=phone;
- let contact=contacts.find(x=>x.phone===phone);
- let arr=messages[phone]||[];
- $('content').innerHTML=`<button class="light" id="back">← Назад</button><h2>${safe(contact.name)}</h2><div id="thread" style="min-height:55vh">${arr.map(x=>`<div class="message ${x.mine?'mine':''}">${safe(x.text)}</div>`).join('')}</div><div style="display:flex;gap:7px"><input id="message" placeholder="Сообщение..."><button id="send">➤</button></div>`;
- $('back').onclick=()=>show('chats');
- $('send').onclick=send;
- $('message').onkeydown=e=>{if(e.key==='Enter')send()};
+async function saveMessage(role, content) {
+  const { error } = await supabase.from("chat_messages").insert({
+    user_id: currentUser.id,
+    role,
+    content
+  });
+
+  if (error) throw error;
 }
-function send(){
- let input=$('message'),text=input.value.trim();
- if(!text)return;
- (messages[chatPhone]??=[]).push({text,mine:true});
- save();openChat(chatPhone);
+
+async function loadHistory() {
+  resetChatView();
+
+  const { data, error } = await supabase
+    .from("chat_messages")
+    .select("id, role, content, created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: true })
+    .limit(500);
+
+  if (error) throw error;
+
+  for (const item of data || []) {
+    history.push({
+      role: item.role,
+      content: item.content
+    });
+
+    addMessage(item.content, item.role);
+  }
+
+  if (!data || data.length === 0) {
+    addMessage(
+      "Привет! Я Astra Chat. Напиши сообщение, и я постараюсь помочь.",
+      "assistant"
+    );
+  }
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
-if(user)mode(false);
+
+async function enterApp(user) {
+  currentUser = user;
+  authScreen.classList.add("hidden");
+  signOutButton.classList.remove("hidden");
+  promptInput.disabled = false;
+  sendButton.disabled = false;
+  statusEl.textContent = user.email || "В сети";
+
+  try {
+    await loadHistory();
+  } catch (error) {
+    addMessage(
+      "Не удалось загрузить историю: " + error.message,
+      "assistant",
+      "error"
+    );
+  }
+}
+
+async function authenticate(mode) {
+  authNote.textContent = "Проверяем данные…";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || password.length < 6) {
+    authNote.textContent = "Укажи почту и пароль не короче 6 символов.";
+    return;
+  }
+
+  const result = mode === "signup"
+    ? await supabase.auth.signUp({ email, password })
+    : await supabase.auth.signInWithPassword({ email, password });
+
+  if (result.error) {
+    authNote.textContent = result.error.message;
+    return;
+  }
+
+  if (mode === "signup" && !result.data.session) {
+    authNote.textContent =
+      "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.";
+    return;
+  }
+
+  authNote.textContent = "Вход выполнен.";
+  await enterApp(result.data.user);
+}
+
+document.getElementById("signIn").addEventListener("click", () => {
+  authenticate("signin").catch(error => {
+    authNote.textContent = error.message;
+  });
+});
+
+document.getElementById("signUp").addEventListener("click", () => {
+  authenticate("signup").catch(error => {
+    authNote.textContent = error.message;
+  });
+});
+
+signOutButton.addEventListener("click", async () => {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    addMessage("Не удалось выйти: " + error.message, "assistant", "error");
+    return;
+  }
+
+  currentUser = null;
+  history.length = 0;
+  resetChatView();
+
+  promptInput.disabled = true;
+  sendButton.disabled = true;
+  signOutButton.classList.add("hidden");
+  statusEl.textContent = "Не выполнен вход";
+  authNote.textContent = "Ты вышел из аккаунта.";
+  authScreen.classList.remove("hidden");
+});
+
+promptInput.addEventListener("input", () => {
+  promptInput.style.height = "auto";
+  promptInput.style.height =
+    Math.min(promptInput.scrollHeight, 140) + "px";
+});
+
+promptInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const text = promptInput.value.trim();
+
+  if (!text || sendButton.disabled || !currentUser) return;
+
+  addMessage(text, "user");
+  history.push({ role: "user", content: text });
+
+  promptInput.value = "";
+  promptInput.style.height = "auto";
+  sendButton.disabled = true;
+  statusEl.textContent = "Думаю…";
+
+  const pending = addMessage("Печатает…", "assistant");
+
+  try {
+    await saveMessage("user", text);
+
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const accessToken = sessionData.session?.access_token;
+
+    if (!accessToken) {
+      throw new Error("Сессия не найдена. Выйди и войди в аккаунт снова.");
+    }
+
+    const response = await fetch(
+      `${SUPABASE_URL}/functions/v1/chat`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          messages: history
+        })
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || `Ошибка сервера (${response.status})`
+      );
+    }
+
+    if (typeof data.reply !== "string") {
+      throw new Error("Сервер вернул ответ в неизвестном формате");
+    }
+
+    pending.textContent = data.reply;
+
+    history.push({
+      role: "assistant",
+      content: data.reply
+    });
+
+    await saveMessage("assistant", data.reply);
+
+    statusEl.textContent = currentUser.email || "В сети";
+
+  } catch (error) {
+    pending.textContent =
+      "Не удалось получить ответ или сохранить сообщение: " +
+      error.message;
+
+    pending.classList.add("error");
+
+    if (
+      history.length &&
+      history[history.length - 1].role === "user"
+    ) {
+      history.pop();
+    }
+
+    statusEl.textContent = "Ошибка";
+
+  } finally {
+    sendButton.disabled = false;
+    promptInput.focus();
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+});
+
+supabase.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    authNote.textContent = error.message;
+    return;
+  }
+
+  if (data.session?.user) {
+    enterApp(data.session.user);
+  }
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (
+    session?.user &&
+    (!currentUser || currentUser.id !== session.user.id)
+  ) {
+    enterApp(session.user);
+  }
+});
 </script>
+
 </body>
 </html>
