@@ -35,7 +35,7 @@ async function handleGlobalMessage(payload){
  if(!chat){await loadChats();chat=chatCache.find(c=>c.id===row.conversation_id);}
  if(!chat)return;
  chat.last=row.body||(row.media_url?'📷 Фото':'Новое сообщение');renderChatList();
- if(activeConversation===row.conversation_id){addMessage(row);return;}
+ if(activeConversation===row.conversation_id){addMessage(row);if(document.visibilityState==='visible')return;}
  notifyNewMessage(row,chat);
 }
 function startGlobalMessageListener(){
