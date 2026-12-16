@@ -36,25 +36,22 @@ button{border:0;border-radius:13px;background:var(--accent);color:white;font-wei
  <textarea id="input" rows="1" maxlength="1000" placeholder="Написать сообщение…"></textarea>
  <button id="send" disabled>➤</button>
 </div>
-<div class="foot">Регистрация по электронной почте. Для входа используй свою почту и пароль.</div>
+<div class="foot">Вход по логину и паролю. Электронная почта не требуется.</div>
 </div>
 <section class="auth" id="auth">
  <div class="authbox">
   <h1>Добро пожаловать в «Связь»</h1>
-  <p id="authHint">Создай аккаунт: имя, фамилия, никнейм, почта и пароль.</p>
+  <p id="authHint">Создай аккаунт: придумай логин и пароль. Почта не нужна.</p>
   <div class="authTabs"><button id="showRegister">Регистрация</button><button id="showLogin" class="secondary">Вход</button></div>
   <div id="registerForm">
-   <input id="firstName" autocomplete="given-name" placeholder="Имя" maxlength="40">
-   <input id="lastName" autocomplete="family-name" placeholder="Фамилия" maxlength="50">
-   <input id="nickname" autocomplete="nickname" placeholder="Никнейм" maxlength="32">
-   <input id="email" type="email" autocomplete="email" placeholder="Электронная почта">
+   <input id="registerUsername" autocomplete="username" placeholder="Придумай логин (3–24 символа)" maxlength="24">
    <input id="password" type="password" autocomplete="new-password" placeholder="Придумай пароль (минимум 8 символов)">
    <input id="password2" type="password" autocomplete="new-password" placeholder="Повтори пароль">
    <label class="avatarPick">🖼️ Аватарка (необязательно)<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
    <button id="registerBtn">Создать аккаунт</button>
   </div>
   <div id="loginForm" class="hidden">
-   <input id="loginEmail" type="email" autocomplete="email" placeholder="Электронная почта">
+   <input id="loginUsername" autocomplete="username" placeholder="Логин" maxlength="24">
    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Пароль">
    <button id="loginBtn">Войти</button>
   </div>
@@ -109,11 +106,36 @@ async function startChat(){
 }
 function showAuthError(t){$('authError').textContent=t;}
 function setAuthMode(mode){
- const reg=mode==='register';$('registerForm').classList.toggle('hidden',!reg);$('loginForm').classList.toggle('hidden',reg);
- $('showRegister').classList.toggle('secondary',!reg);$('showLogin').classList.toggle('secondary',reg);
- $('authHint').textContent=reg?'Создай аккаунт: имя, фамилия, никнейм, почта и пароль.':'Введи почту и пароль, чтобы войти в свой аккаунт.';showAuthError('');
+ const reg=mode==='register';
+ $('registerForm').classList.toggle('hidden',!reg);
+ $('loginForm').classList.toggle('hidden',reg);
+ $('showRegister').classList.toggle('secondary',!reg);
+ $('showLogin').classList.toggle('secondary',reg);
+ $('authHint').textContent=reg?'Создай аккаунт: придумай логин и пароль. Почта не нужна.':'Введи свой логин и пароль.';
+ showAuthError('');
 }
-$('showRegister').onclick=()=>setAuthMode('register');$('showLogin').onclick=()=>setAuthMode('login');
+$('showRegister').onclick=()=>setAuthMode('register');
+$('showLogin').onclick=()=>setAuthMode('login');
+const EDGE_ANON_JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZXlrZXpvY3ZycmtteXV2cmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODg3NjMsImV4cCI6MjExMjk2NDc2M30.uf_vrJom-SIXQhgYTq3g1hItXLuwo8yan8pwPUQbLtU';
+async function callUsernameAuth(action,username,password){
+ const {data,error}=await supabase.functions.invoke('username-auth',{
+  body:{action,username,password,nickname:username},
+  headers:{Authorization:'Bearer '+EDGE_ANON_JWT}
+ });
+ if(error){
+  let message=error.message||'Ошибка авторизации.';
+  try{const payload=await error.context.json();if(payload?.error)message=payload.error;}catch{}
+  throw new Error(message);
+ }
+ if(data?.error)throw new Error(data.error);
+ if(!data?.session?.access_token||!data?.session?.refresh_token)throw new Error('Сервер не вернул сессию. Попробуй ещё раз.');
+ const {data:sessionData,error:setError}=await supabase.auth.setSession({
+  access_token:data.session.access_token,
+  refresh_token:data.session.refresh_token
+ });
+ if(setError)throw setError;
+ session=sessionData.session;
+}
 async function uploadAvatar(file){
  if(!file||!session)return null;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){showAuthError('Аватарка должна быть JPG, PNG или WebP до 8 МБ.');return null;}
@@ -130,33 +152,27 @@ async function saveAvatar(file){
  session.user.user_metadata.avatar_url=url;showAuthError('Аватар обновлён.');
 }
 $('registerBtn').onclick=async()=>{
- const first_name=$('firstName').value.trim(),last_name=$('lastName').value.trim(),nickname=$('nickname').value.trim();
- const email=$('email').value.trim().toLowerCase(),password=$('password').value,password2=$('password2').value;
- if(!first_name||!last_name||!nickname||!email||!password){showAuthError('Заполни имя, фамилию, никнейм, почту и пароль.');return;}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showAuthError('Проверь адрес электронной почты.');return;}
+ const username=$('registerUsername').value.trim().toLowerCase();
+ const password=$('password').value,password2=$('password2').value;
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){showAuthError('Логин: от 3 до 24 символов, только латинские буквы, цифры и _.');return;}
  if(password.length<8){showAuthError('Пароль должен быть не короче 8 символов.');return;}
  if(password!==password2){showAuthError('Пароли не совпадают.');return;}
  $('registerBtn').disabled=true;showAuthError('Создаём аккаунт…');
- const {data,error}=await supabase.auth.signUp({email,password,options:{data:{first_name,last_name,nickname}}});
- $('registerBtn').disabled=false;
- if(error){showAuthError('Не удалось создать аккаунт: '+error.message);return;}
- if(data.session){
-  session=data.session;
+ try{
+  await callUsernameAuth('register',username,password);
   const file=$('avatarFile').files?.[0];if(file)await saveAvatar(file);
   await startChat();
- }else{
-  showAuthError('Аккаунт создан! Проверь почту и перейди по ссылке подтверждения. Затем вернись сюда и нажми «Вход».');
-  setAuthMode('login');$('loginEmail').value=email;
- }
+ }catch(error){showAuthError('Не удалось создать аккаунт: '+error.message);}
+ finally{$('registerBtn').disabled=false;}
 };
 $('loginBtn').onclick=async()=>{
- const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;
- if(!email||!password){showAuthError('Введи почту и пароль.');return;}
+ const username=$('loginUsername').value.trim().toLowerCase();
+ const password=$('loginPassword').value;
+ if(!username||!password){showAuthError('Введи логин и пароль.');return;}
  $('loginBtn').disabled=true;showAuthError('Входим…');
- const {data,error}=await supabase.auth.signInWithPassword({email,password});
- $('loginBtn').disabled=false;
- if(error){showAuthError('Не удалось войти: '+error.message);return;}
- session=data.session;await startChat();
+ try{await callUsernameAuth('login',username,password);await startChat();}
+ catch(error){showAuthError('Не удалось войти: '+error.message);}
+ finally{$('loginBtn').disabled=false;}
 };
 $('avatarBtn').onclick=()=>$('avatarChange').click();
 $('avatarChange').onchange=async e=>{const file=e.target.files?.[0];if(file)await saveAvatar(file);e.target.value='';};
