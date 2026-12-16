@@ -60,8 +60,8 @@ header{font-size:17px}
       <input id="password" type="password" placeholder="Пароль (не менее 6 символов)" autocomplete="current-password" minlength="6" required>
 
       <div class="auth-actions">
-        <button type="button" id="signIn">Войти</button>
-        <button type="button" id="signUp" class="secondary">Регистрация</button>
+        <button type="submit" id="signIn" data-auth-mode="signin">Войти</button>
+        <button type="submit" id="signUp" data-auth-mode="signup" class="secondary">Регистрация</button>
       </div>
     </form>
 
@@ -96,10 +96,9 @@ header{font-size:17px}
 const SUPABASE_URL = "https://dfeykezocvrrkmyuvril.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1";
 
-const supabase = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+const supabase = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
 
 const form = document.getElementById("chatForm");
 const promptInput = document.getElementById("prompt");
@@ -107,6 +106,7 @@ const messagesEl = document.getElementById("messages");
 const sendButton = document.getElementById("sendButton");
 const statusEl = document.getElementById("status");
 const authScreen = document.getElementById("authScreen");
+const authForm = document.getElementById("authForm");
 const authNote = document.getElementById("authNote");
 const signOutButton = document.getElementById("signOut");
 
@@ -186,6 +186,11 @@ async function enterApp(user) {
 }
 
 async function authenticate(mode) {
+  if (!supabase) {
+    authNote.textContent = "Не загрузился модуль авторизации. Проверь интернет и обнови страницу.";
+    return;
+  }
+
   authNote.textContent = "Проверяем данные…";
 
   const email = document.getElementById("email").value.trim();
@@ -215,15 +220,11 @@ async function authenticate(mode) {
   await enterApp(result.data.user);
 }
 
-document.getElementById("signIn").addEventListener("click", () => {
-  authenticate("signin").catch(error => {
-    authNote.textContent = error.message;
-  });
-});
-
-document.getElementById("signUp").addEventListener("click", () => {
-  authenticate("signup").catch(error => {
-    authNote.textContent = error.message;
+authForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const mode = event.submitter?.dataset.authMode || "signin";
+  authenticate(mode).catch(error => {
+    authNote.textContent = "Ошибка авторизации: " + error.message;
   });
 });
 
@@ -352,25 +353,28 @@ form.addEventListener("submit", async event => {
   }
 });
 
-supabase.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    authNote.textContent = error.message;
-    return;
-  }
+if (supabase) {
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      authNote.textContent = error.message;
+      return;
+    }
 
-  if (data.session?.user) {
-    enterApp(data.session.user);
-  }
-});
+    if (data.session?.user) {
+      enterApp(data.session.user);
+    }
+  }).catch(error => {
+    authNote.textContent = "Не удалось проверить вход: " + error.message;
+  });
 
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (
-    session?.user &&
-    (!currentUser || currentUser.id !== session.user.id)
-  ) {
-    enterApp(session.user);
-  }
-});
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user && (!currentUser || currentUser.id !== session.user.id)) {
+      enterApp(session.user);
+    }
+  });
+} else {
+  authNote.textContent = "Не загрузился модуль авторизации. Проверь интернет и обнови страницу.";
+}
 </script>
 
 </body>
