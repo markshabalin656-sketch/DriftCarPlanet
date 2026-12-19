@@ -1,399 +1,265 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111318">
-<title>Astra Chat</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Связь — мессенджер</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#111318;color:#f4f4f5;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center}
-.app{width:100%;max-width:850px;height:100dvh;display:flex;flex-direction:column;padding:0 14px}
-header{min-height:62px;display:flex;align-items:center;gap:11px;border-bottom:1px solid #292c34;font-weight:700;font-size:19px}
-.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#155e4b;color:#d1fae5}
-.status{margin-left:auto;font-size:12px;color:#9ca3af;font-weight:500}
-#messages{flex:1;overflow-y:auto;padding:18px 2px 24px;display:flex;flex-direction:column;gap:14px}
-.message{max-width:88%;padding:12px 15px;border-radius:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
-.assistant{align-self:flex-start;background:#242832;border-bottom-left-radius:5px}
-.user{align-self:flex-end;background:#17634f;border-bottom-right-radius:5px}
-.error{color:#fecaca;border:1px solid #7f1d1d;background:#351c22}
-.composer-wrap{padding:10px 0 max(14px,env(safe-area-inset-bottom))}
-#chatForm{display:flex;align-items:flex-end;gap:9px;padding:9px;background:#222630;border:1px solid #343946;border-radius:18px}
-textarea{flex:1;resize:none;max-height:140px;min-height:42px;border:0;outline:0;background:transparent;color:#fff;padding:10px 7px;font:inherit;font-size:15px}
-textarea::placeholder{color:#9ca3af}
-button{border:0;border-radius:13px;min-width:44px;height:44px;padding:0 14px;background:#10a37f;color:white;font-size:15px;font-weight:650;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-.hint{text-align:center;color:#858b98;font-size:11px;padding-top:8px}
-.auth-screen{position:fixed;inset:0;background:#111318;display:grid;place-items:center;padding:20px;z-index:5}
-.auth-card{width:min(100%,390px);background:#1b1f28;border:1px solid #343946;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0008}
-.auth-card h1{margin:0 0 8px;font-size:24px}
-.auth-card p{color:#9ca3af;font-size:14px;line-height:1.45}
-.auth-card input{width:100%;height:48px;border-radius:12px;border:1px solid #3b414e;background:#11151c;color:white;padding:0 13px;font-size:15px;margin:7px 0;outline:none}
-.auth-card input:focus{border-color:#10a37f}
-.auth-actions{display:flex;gap:9px;margin-top:12px}
-.auth-actions button{flex:1}
-.secondary{background:#343946}
-.auth-note{min-height:36px;font-size:13px;color:#cbd5e1;margin-top:12px}
-.toolbar{display:flex;align-items:center;gap:8px;margin-left:auto}
-.toolbar .status{margin:0}
-.toolbar button{height:34px;padding:0 10px;font-size:12px;background:#303642}
-.hidden{display:none!important}
-@media(max-width:480px){
-.app{padding:0 10px}
-.message{max-width:94%}
-header{font-size:17px}
-.toolbar{gap:5px}
-.toolbar button{padding:0 8px}
-}
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--line:#263650;--text:#eef4ff;--muted:#91a2bc;--accent:#5b8cff;--green:#32c48d}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+body{display:flex;justify-content:center}.app{width:100%;max-width:760px;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#111c2e,#0b1220 55%)}
+header{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px}.logo{width:43px;height:43px;border-radius:15px;background:linear-gradient(135deg,#77a7ff,#5268ed);display:grid;place-items:center;font-size:23px}.brand{font-size:20px;font-weight:800}.sub{font-size:12px;color:var(--muted);margin-top:2px}.status{margin-left:auto;color:var(--muted);font-size:12px}
+.room{padding:10px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e2b40;color:var(--muted);font-size:13px}
+#messages{flex:1;overflow:auto;padding:16px 13px 12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.notice{align-self:center;color:#a8b8d2;background:#17243a;border:1px solid #263650;padding:8px 12px;border-radius:14px;font-size:12px;text-align:center;max-width:94%}
+.msg{max-width:86%;align-self:flex-start;background:#1a2940;border:1px solid #293b58;border-radius:17px 17px 17px 5px;padding:9px 12px;overflow-wrap:anywhere;box-shadow:0 3px 12px #0002}.msg.mine{align-self:flex-end;background:#254b8e;border-color:#3765ad;border-radius:17px 17px 5px 17px}
+.author{font-size:12px;font-weight:750;color:#9fc0ff;margin-bottom:4px}.mine .author{color:#d2e1ff}.body{white-space:pre-wrap;line-height:1.4}.time{font-size:10px;color:#aab8ce;text-align:right;margin-top:5px}
+.msg img{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:11px;margin-top:5px}.composer{padding:10px 10px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#101a2a;display:flex;gap:7px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:110px;min-height:44px;border:1px solid #31425e;border-radius:15px;background:#17243a;color:var(--text);padding:11px 12px;font:16px system-ui;outline:none}
+button{border:0;border-radius:13px;background:var(--accent);color:white;font-weight:750;padding:0 13px;height:44px;font-size:15px}button:disabled{opacity:.45}.tool{background:#263751;padding:0 12px;font-size:19px}.foot{padding:0 12px 7px;background:#101a2a;color:#71829d;font-size:10px;text-align:center}
+.auth{position:fixed;inset:0;z-index:5;background:#080e19;display:flex;align-items:center;justify-content:center;padding:20px}.authbox{width:100%;max-width:390px;background:#111c2e;border:1px solid #2a3c59;border-radius:22px;padding:23px;box-shadow:0 20px 70px #0008}.authbox h1{margin:0 0 7px;font-size:25px}.authTabs{display:flex;gap:8px;margin:12px 0}.authTabs button{flex:1}.avatarPick{display:block;color:#aebed5;font-size:13px;margin:10px 0}.avatarPick input{height:auto;padding:10px}.authbox input{display:block}.authbox p{color:#9eafc9;font-size:13px;line-height:1.5}.authbox input{width:100%;height:48px;margin:7px 0;border-radius:12px;border:1px solid #344966;background:#0d1728;color:white;padding:0 13px;font-size:16px}.authbox button{width:100%;height:48px;margin-top:9px}.secondary{background:#293b56}.hidden{display:none!important}.preview{padding:7px 12px;background:#101a2a;display:flex;align-items:center;gap:9px;color:#b9c9df;font-size:12px}.preview img{width:46px;height:46px;object-fit:cover;border-radius:8px}.preview button{height:32px;padding:0 10px;margin-left:auto}
+.workspace{display:flex;flex:1;min-height:0;overflow:hidden}.sidebar{width:38%;min-width:135px;max-width:290px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.searchbar{padding:9px;display:flex;gap:5px;border-bottom:1px solid var(--line)}.searchbar input{min-width:0;width:100%;height:40px;border-radius:10px;border:1px solid #31425e;background:#17243a;color:white;padding:0 9px;font-size:13px}.searchbar button{height:40px;padding:0 9px;font-size:12px}.listTabs{display:flex;padding:7px;gap:5px;border-bottom:1px solid var(--line)}.listTabs button{flex:1;height:37px;padding:0 5px;font-size:12px}.chatList{overflow:auto;flex:1;padding:5px}.chatItem,.userResult{display:flex;flex-direction:column;gap:3px;width:100%;height:auto;min-height:55px;padding:9px;text-align:left;background:transparent;border-radius:10px;border:1px solid transparent;color:var(--text);font-size:13px;margin:2px 0}.chatItem.active{background:#203653;border-color:#36577e}.chatItem small,.userResult small{color:var(--muted);font-size:11px;font-weight:400}.searchResults{max-height:160px;overflow:auto;padding:0 6px}.userResult{min-height:42px;background:#17243a;border-color:#2b3c58}.conversation{flex:1;min-width:0;display:flex;flex-direction:column}.conversationHead{height:55px;padding:6px 9px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.conversationName{font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.conversationHead button{height:38px;min-width:38px}.conversation #messages{min-height:0}.conversation .composer{width:100%}.conversation .foot{display:none}.conversation #messages .notice{margin:10px auto}.searchResults:empty{display:none}@media(max-width:520px){.sidebar{width:100%;max-width:none;border-right:0}.conversation{display:none}.workspace.chat-open .sidebar{display:none}.workspace.chat-open .conversation{display:flex}.sidebar .searchbar{padding:8px}.chatItem{min-height:60px}.conversationHead #backChats{display:block}}@media(min-width:521px){#backChats{display:none}}@media(min-width:600px){.app{margin:12px;height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:24px;overflow:hidden}}
 </style>
 </head>
 <body>
-
-<section class="auth-screen" id="authScreen">
-  <div class="auth-card">
-    <h1>✦ Astra Chat</h1>
-    <p>Войди или создай аккаунт, чтобы сохранять переписку и открывать её с другого устройства.</p>
-
-    <form id="authForm" novalidate style="display:block;background:none;border:0;padding:0">
-      <input id="email" type="email" placeholder="Электронная почта" autocomplete="email" required>
-      <input id="password" type="password" placeholder="Пароль (не менее 6 символов)" autocomplete="current-password" minlength="6" required>
-
-      <div class="auth-actions">
-        <button type="button" id="signIn">Войти</button>
-        <button type="button" id="signUp" class="secondary">Регистрация</button>
-      </div>
-    </form>
-
-    <div class="auth-note" id="authNote" aria-live="polite">Проверка JavaScript: ещё не запущен.</div>
+<div class="app">
+<header><div class="logo">✉</div><div><div class="brand">Связь</div><div class="sub">Мессенджер</div></div><div class="status" id="status">Не подключено</div><button id="avatarBtn" class="tool hidden" title="Изменить аватар">👤</button><input id="avatarChange" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="logout" class="tool hidden" title="Выйти">↪</button></header>
+<div class="workspace" id="workspace">
+ <aside class="sidebar" id="sidebar">
+  <div class="searchbar"><input id="userSearch" placeholder="Найти человека по логину" maxlength="24"><button id="searchUser">Найти</button></div>
+  <div id="searchResults" class="searchResults"></div>
+  <div class="listTabs"><button id="tabChats">Чаты</button><button id="tabFavorites" class="secondary">⭐ Избранное</button></div>
+  <div id="chatList" class="chatList"><div class="notice">Загружаем чаты…</div></div>
+ </aside>
+ <section class="conversation" id="conversation">
+  <div class="conversationHead"><button id="backChats" class="tool">‹</button><div class="conversationName" id="conversationName">Выбери чат</div><button id="favoriteBtn" class="tool hidden" title="Добавить в избранное">☆</button></div>
+  <main id="messages"><div class="notice">Найди человека по логину, чтобы начать переписку.</div></main>
+  <div id="preview" class="preview hidden"><img id="previewImg" alt="Предпросмотр"><span id="previewName"></span><button id="clearPhoto" class="secondary">Убрать</button></div>
+  <div class="composer">
+   <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+   <input id="gallery" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <button id="cameraBtn" class="tool" title="Сфотографировать">📷</button>
+   <button id="galleryBtn" class="tool" title="Выбрать фото">📎</button>
+   <textarea id="input" rows="1" maxlength="1000" placeholder="Написать сообщение…" disabled></textarea>
+   <button id="send" disabled>➤</button>
   </div>
+ </section>
+</div>
+<div class="foot">Вход по логину и паролю. Электронная почта не требуется.</div>
+</div>
+<section class="auth" id="auth">
+ <div class="authbox">
+  <h1>Добро пожаловать в «Связь»</h1>
+  <p id="authHint">Создай аккаунт: придумай логин и пароль. Почта не нужна.</p>
+  <div class="authTabs"><button id="showRegister">Регистрация</button><button id="showLogin" class="secondary">Вход</button></div>
+  <div id="registerForm">
+   <input id="registerUsername" autocomplete="username" placeholder="Придумай логин (3–24 символа)" maxlength="24">
+   <input id="password" type="password" autocomplete="new-password" placeholder="Придумай пароль (минимум 8 символов)">
+   <input id="password2" type="password" autocomplete="new-password" placeholder="Повтори пароль">
+   <label class="avatarPick">🖼️ Аватарка (необязательно)<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <button id="registerBtn">Создать аккаунт</button>
+  </div>
+  <div id="loginForm" class="hidden">
+   <input id="loginUsername" autocomplete="username" placeholder="Логин" maxlength="24">
+   <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Пароль">
+   <button id="loginBtn">Войти</button>
+  </div>
+  <p id="authError" role="status"></p>
+ </div>
 </section>
-
-<main class="app">
-  <header>
-    <div class="logo">✦</div>
-    <span>Astra Chat</span>
-    <div class="toolbar">
-      <span class="status" id="status">Не выполнен вход</span>
-      <button id="signOut" class="hidden" type="button">Выйти</button>
-    </div>
-  </header>
-
-  <section id="messages" aria-live="polite">
-    <div class="message assistant">Привет! Войди в аккаунт, чтобы начать общение.</div>
-  </section>
-
-  <div class="composer-wrap">
-    <form id="chatForm">
-      <textarea id="prompt" rows="1" placeholder="Напиши сообщение..." autocomplete="off" disabled></textarea>
-      <button id="sendButton" type="submit" aria-label="Отправить" disabled>➤</button>
-    </form>
-    <div class="hint">История сохраняется в твоём аккаунте. Не отправляй пароли и личные ключи.</div>
-  </div>
-</main>
-
-<script>
-document.getElementById("authNote").textContent = "JavaScript запущен. Кнопки готовы.";
-
-const SUPABASE_URL = "https://dfeykezocvrrkmyuvril.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1";
-
-const supabase = window.supabase?.createClient
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-  : null;
-
-const form = document.getElementById("chatForm");
-const promptInput = document.getElementById("prompt");
-const messagesEl = document.getElementById("messages");
-const sendButton = document.getElementById("sendButton");
-const statusEl = document.getElementById("status");
-const authScreen = document.getElementById("authScreen");
-const authForm = document.getElementById("authForm");
-const authNote = document.getElementById("authNote");
-const signOutButton = document.getElementById("signOut");
-
-const history = [];
-let currentUser = null;
-
-function addMessage(text, role, extraClass = "") {
-  const node = document.createElement("div");
-  node.className = `message ${role} ${extraClass}`.trim();
-  node.textContent = text;
-  messagesEl.appendChild(node);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-  return node;
+<script type="module">
+// Связь: личные переписки и постоянное избранное
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://dfeykezocvrrkmyuvril.supabase.co';
+const SUPABASE_KEY='sb_publishable_axBT9l8YFxu__o0d2nuo_g_4FCV_En1';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const messages=$('messages'),input=$('input'),send=$('send');
+let session=null,channel=null,selectedFile=null,lastSent=0,activeConversation=null,activePartner=null,chatCache=[],favoriteIds=new Set(),listMode='chats';
+const rendered=new Set();
+function notice(t){const el=document.createElement('div');el.className='notice';el.textContent=t;messages.append(el);messages.scrollTop=messages.scrollHeight;}
+function currentNick(){const m=session?.user?.user_metadata||{};return (m.nickname||m.username||'Пользователь').slice(0,32);}
+function addMessage(d){
+ if(!d||!Number.isFinite(Number(d.id))||rendered.has(String(d.id)))return;
+ rendered.add(String(d.id));
+ const mine=d.sender_id===session?.user?.id;
+ const wrap=document.createElement('div');wrap.className='msg'+(mine?' mine':'');
+ const body=document.createElement('div');body.className='body';body.textContent=d.body||'';wrap.append(body);
+ if(d.media_url){const img=document.createElement('img');img.src=d.media_url;img.alt='Отправленная фотография';img.loading='lazy';wrap.append(img);}
+ const time=document.createElement('div');time.className='time';time.textContent=new Date(d.created_at||Date.now()).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ wrap.append(time);messages.append(wrap);while(messages.querySelectorAll('.msg').length>100)messages.querySelector('.msg')?.remove();messages.scrollTop=messages.scrollHeight;
 }
-
-function resetChatView() {
-  messagesEl.replaceChildren();
-  history.length = 0;
+async function loadChats(){
+ const {data:mine,error}=await supabase.from('svyaz_conversation_members').select('conversation_id').eq('user_id',session.user.id);
+ if(error){$('chatList').innerHTML='';$('chatList').textContent='Ошибка загрузки: '+error.message;return;}
+ const ids=(mine||[]).map(x=>x.conversation_id);
+ if(!ids.length){chatCache=[];favoriteIds=new Set();renderChatList();return;}
+ const [{data:members,error:memberError},{data:favs,error:favError},{data:msgs}]=await Promise.all([
+  supabase.from('svyaz_conversation_members').select('conversation_id,user_id').in('conversation_id',ids),
+  supabase.from('svyaz_favorites').select('conversation_id').eq('user_id',session.user.id),
+  supabase.from('svyaz_direct_messages').select('conversation_id,body,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(memberError||favError){$('chatList').textContent='Не удалось загрузить список чатов.';return;}
+ const otherIds=[...new Set((members||[]).filter(x=>x.user_id!==session.user.id).map(x=>x.user_id))];
+ let users=[];
+ if(otherIds.length){const res=await supabase.from('svyaz_accounts').select('user_id,username').in('user_id',otherIds);users=res.data||[];}
+ const userMap=new Map(users.map(x=>[x.user_id,x.username]));
+ const latest=new Map();for(const m of (msgs||[]))if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m.body);
+ const partnerMap=new Map();for(const m of (members||[]))if(m.user_id!==session.user.id)partnerMap.set(m.conversation_id,m.user_id);
+ favoriteIds=new Set((favs||[]).map(x=>x.conversation_id));
+ chatCache=ids.map(id=>({id,partnerId:partnerMap.get(id),name:userMap.get(partnerMap.get(id))||'Пользователь',last:latest.get(id)||'Пока нет сообщений',favorite:favoriteIds.has(id)}));
+ renderChatList();
 }
-
-async function saveMessage(role, content) {
-  const { error } = await supabase.from("chat_messages").insert({
-    user_id: currentUser.id,
-    role,
-    content
-  });
-
-  if (error) throw error;
+function renderChatList(){
+ const host=$('chatList');host.innerHTML='';
+ const rows=chatCache.filter(c=>listMode==='favorites'?favoriteIds.has(c.id):true);
+ if(!rows.length){const empty=document.createElement('div');empty.className='notice';empty.textContent=listMode==='favorites'?'Избранных чатов пока нет. Добавь чат в избранное звёздочкой.':'Чатов пока нет. Найди человека по логину выше.';host.append(empty);return;}
+ rows.sort((a,b)=>Number(b.favorite)-Number(a.favorite));
+ for(const c of rows){const b=document.createElement('button');b.className='chatItem'+(c.id===activeConversation?' active':'');const name=document.createElement('strong');name.textContent=(c.favorite?'⭐ ':'')+c.name;const small=document.createElement('small');small.textContent=c.last;b.append(name,small);b.onclick=()=>openConversation(c.id,c.name,c.partnerId);host.append(b);}
 }
-
-async function loadHistory() {
-  resetChatView();
-
-  const { data, error } = await supabase
-    .from("chat_messages")
-    .select("id, role, content, created_at")
-    .eq("user_id", currentUser.id)
-    .order("created_at", { ascending: true })
-    .limit(500);
-
-  if (error) throw error;
-
-  for (const item of data || []) {
-    history.push({
-      role: item.role,
-      content: item.content
-    });
-
-    addMessage(item.content, item.role);
-  }
-
-  if (!data || data.length === 0) {
-    addMessage(
-      "Привет! Я Astra Chat. Напиши сообщение, и я постараюсь помочь.",
-      "assistant"
-    );
-  }
+async function searchUsers(){
+ const q=$('userSearch').value.trim().toLowerCase();const host=$('searchResults');host.innerHTML='';
+ if(q.length<3){const n=document.createElement('div');n.className='notice';n.textContent='Введи минимум 3 символа логина.';host.append(n);return;}
+ const {data,error}=await supabase.from('svyaz_accounts').select('username,user_id').ilike('username',q+'%').neq('user_id',session.user.id).limit(10);
+ if(error){const n=document.createElement('div');n.className='notice';n.textContent='Поиск не удался: '+error.message;host.append(n);return;}
+ if(!data?.length){const n=document.createElement('div');n.className='notice';n.textContent='Пользователь не найден.';host.append(n);return;}
+ for(const u of data){const b=document.createElement('button');b.className='userResult';b.textContent='@'+u.username;b.onclick=async()=>{try{const {data:id,error}=await supabase.rpc('svyaz_open_direct_chat',{p_other_user:u.user_id});if(error)throw error;await loadChats();$('searchResults').innerHTML='';$('userSearch').value='';await openConversation(id,u.username,u.user_id);}catch(e){notice('Не удалось открыть чат: '+e.message);}};host.append(b);}
 }
-
-async function enterApp(user) {
-  currentUser = user;
-  authScreen.classList.add("hidden");
-  signOutButton.classList.remove("hidden");
-  promptInput.disabled = false;
-  sendButton.disabled = false;
-  statusEl.textContent = user.email || "В сети";
-
-  try {
-    await loadHistory();
-  } catch (error) {
-    addMessage(
-      "Не удалось загрузить историю: " + error.message,
-      "assistant",
-      "error"
-    );
-  }
+async function openConversation(id,name,partnerId){
+ activeConversation=id;activePartner=partnerId;$('workspace').classList.add('chat-open');$('conversationName').textContent='@'+name;
+ $('favoriteBtn').classList.remove('hidden');$('favoriteBtn').textContent=favoriteIds.has(id)?'⭐':'☆';$('favoriteBtn').disabled=favoriteIds.has(id);$('favoriteBtn').title=favoriteIds.has(id)?'Этот чат уже в избранном':'Добавить в избранное';
+ input.disabled=false;send.disabled=false;messages.innerHTML='';rendered.clear();
+ if(channel){await supabase.removeChannel(channel);channel=null;}
+ const {data,error}=await supabase.from('svyaz_direct_messages').select('id,conversation_id,sender_id,body,media_url,media_type,created_at').eq('conversation_id',id).order('id',{ascending:false}).limit(50);
+ if(error){notice('Не удалось загрузить сообщения: '+error.message);return;}
+ (data||[]).reverse().forEach(addMessage);if(!data?.length)notice('Это начало вашей переписки. Напиши первое сообщение!');
+ channel=supabase.channel('svyaz-direct-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'svyaz_direct_messages',filter:'conversation_id=eq.'+id},p=>addMessage(p.new)).subscribe();
+ renderChatList();
 }
-
-let authBusy = false;
-
-async function authenticate(mode) {
-  if (authBusy) return;
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    authNote.textContent = "Введи правильный адрес электронной почты.";
-    return;
-  }
-  if (password.length < 6) {
-    authNote.textContent = "Пароль должен содержать не менее 6 символов.";
-    return;
-  }
-  if (!window.supabase?.createClient || !supabase) {
-    authNote.textContent = "Не загрузился модуль Supabase. Проверь интернет и обнови страницу.";
-    return;
-  }
-
-  authBusy = true;
-  const signInButton = document.getElementById("signIn");
-  const signUpButton = document.getElementById("signUp");
-  signInButton.disabled = true;
-  signUpButton.disabled = true;
-  authNote.textContent = mode === "signup" ? "Создаём аккаунт…" : "Выполняем вход…";
-
-  try {
-    const result = mode === "signup"
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-
-    if (result.error) throw result.error;
-
-    if (mode === "signup" && !result.data.session) {
-      authNote.textContent = "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.";
-      return;
-    }
-
-    if (!result.data.user) throw new Error("Supabase не вернул данные пользователя.");
-    authNote.textContent = "Вход выполнен.";
-    await enterApp(result.data.user);
-  } catch (error) {
-    authNote.textContent = "Ошибка: " + (error?.message || String(error));
-  } finally {
-    authBusy = false;
-    signInButton.disabled = false;
-    signUpButton.disabled = false;
-  }
+$('searchUser').onclick=searchUsers;$('userSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchUsers();});
+$('tabChats').onclick=()=>{listMode='chats';$('tabChats').classList.remove('secondary');$('tabFavorites').classList.add('secondary');renderChatList();};
+$('tabFavorites').onclick=()=>{listMode='favorites';$('tabFavorites').classList.remove('secondary');$('tabChats').classList.add('secondary');renderChatList();};
+$('backChats').onclick=()=>{$('workspace').classList.remove('chat-open');};
+$('favoriteBtn').onclick=async()=>{
+ if(!activeConversation||favoriteIds.has(activeConversation))return;
+ $('favoriteBtn').disabled=true;
+ const {error}=await supabase.from('svyaz_favorites').insert({user_id:session.user.id,conversation_id:activeConversation});
+ if(error){notice('Не удалось добавить в избранное: '+error.message);$('favoriteBtn').disabled=false;return;}
+ favoriteIds.add(activeConversation);$('favoriteBtn').textContent='⭐';$('favoriteBtn').title='Этот чат навсегда в избранном';await loadChats();
+};
+async function startChat(){
+ if(!session)return;
+ $('auth').classList.add('hidden');$('logout').classList.remove('hidden');$('avatarBtn').classList.remove('hidden');
+ $('status').textContent='Подключено';send.disabled=true;input.disabled=true;
+ await loadChats();
+ messages.innerHTML='<div class="notice">Найди человека по логину, чтобы начать личную переписку.</div>';
 }
-
-document.getElementById("signIn").addEventListener("click", () => { authNote.textContent = "Нажата кнопка «Войти»…"; authenticate("signin"); });
-document.getElementById("signUp").addEventListener("click", () => { authNote.textContent = "Нажата кнопка «Регистрация»…"; authenticate("signup"); });
-authForm.addEventListener("submit", event => {
-  event.preventDefault();
-  authenticate("signin");
-});
-
-signOutButton.addEventListener("click", async () => {
-  const { error } = await supabase.auth.signOut();
-
-  if (error) {
-    addMessage("Не удалось выйти: " + error.message, "assistant", "error");
-    return;
-  }
-
-  currentUser = null;
-  history.length = 0;
-  resetChatView();
-
-  promptInput.disabled = true;
-  sendButton.disabled = true;
-  signOutButton.classList.add("hidden");
-  statusEl.textContent = "Не выполнен вход";
-  authNote.textContent = "Ты вышел из аккаунта.";
-  authScreen.classList.remove("hidden");
-});
-
-promptInput.addEventListener("input", () => {
-  promptInput.style.height = "auto";
-  promptInput.style.height =
-    Math.min(promptInput.scrollHeight, 140) + "px";
-});
-
-promptInput.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
-
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const text = promptInput.value.trim();
-
-  if (!text || sendButton.disabled || !currentUser) return;
-
-  addMessage(text, "user");
-  history.push({ role: "user", content: text });
-
-  promptInput.value = "";
-  promptInput.style.height = "auto";
-  sendButton.disabled = true;
-  statusEl.textContent = "Думаю…";
-
-  const pending = addMessage("Печатает…", "assistant");
-
-  try {
-    await saveMessage("user", text);
-
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
-
-    if (sessionError) throw sessionError;
-
-    const accessToken = sessionData.session?.access_token;
-
-    if (!accessToken) {
-      throw new Error("Сессия не найдена. Выйди и войди в аккаунт снова.");
-    }
-
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/chat`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({
-          messages: history
-        })
-      }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        data.error || `Ошибка сервера (${response.status})`
-      );
-    }
-
-    if (typeof data.reply !== "string") {
-      throw new Error("Сервер вернул ответ в неизвестном формате");
-    }
-
-    pending.textContent = data.reply;
-
-    history.push({
-      role: "assistant",
-      content: data.reply
-    });
-
-    await saveMessage("assistant", data.reply);
-
-    statusEl.textContent = currentUser.email || "В сети";
-
-  } catch (error) {
-    pending.textContent =
-      "Не удалось получить ответ или сохранить сообщение: " +
-      error.message;
-
-    pending.classList.add("error");
-
-    if (
-      history.length &&
-      history[history.length - 1].role === "user"
-    ) {
-      history.pop();
-    }
-
-    statusEl.textContent = "Ошибка";
-
-  } finally {
-    sendButton.disabled = false;
-    promptInput.focus();
-    messagesEl.scrollTop = messagesEl.scrollHeight;
-  }
-});
-
-if (supabase) {
-  supabase.auth.getSession().then(({ data, error }) => {
-    if (error) {
-      authNote.textContent = error.message;
-      return;
-    }
-
-    if (data.session?.user) {
-      enterApp(data.session.user);
-    }
-  }).catch(error => {
-    authNote.textContent = "Не удалось проверить вход: " + error.message;
-  });
-
-  supabase.auth.onAuthStateChange((_event, session) => {
-    if (session?.user && (!currentUser || currentUser.id !== session.user.id)) {
-      enterApp(session.user);
-    }
-  });
-} else {
-  authNote.textContent = "Не загрузился модуль авторизации. Проверь интернет и обнови страницу.";
+function showAuthError(t){$('authError').textContent=t;}
+function setAuthMode(mode){
+ const reg=mode==='register';
+ $('registerForm').classList.toggle('hidden',!reg);
+ $('loginForm').classList.toggle('hidden',reg);
+ $('showRegister').classList.toggle('secondary',!reg);
+ $('showLogin').classList.toggle('secondary',reg);
+ $('authHint').textContent=reg?'Создай аккаунт: придумай логин и пароль. Почта не нужна.':'Введи свой логин и пароль.';
+ showAuthError('');
 }
+$('showRegister').onclick=()=>setAuthMode('register');
+$('showLogin').onclick=()=>setAuthMode('login');
+const EDGE_ANON_JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZXlrZXpvY3ZycmtteXV2cmlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODg3NjMsImV4cCI6MjExMjk2NDc2M30.uf_vrJom-SIXQhgYTq3g1hItXLuwo8yan8pwPUQbLtU';
+async function callUsernameAuth(action,username,password){
+ const {data,error}=await supabase.functions.invoke('username-auth',{
+  body:{action,username,password,nickname:username},
+  headers:{Authorization:'Bearer '+EDGE_ANON_JWT}
+ });
+ if(error){
+  let message=error.message||'Ошибка авторизации.';
+  try{const payload=await error.context.json();if(payload?.error)message=payload.error;}catch{}
+  throw new Error(message);
+ }
+ if(data?.error)throw new Error(data.error);
+ if(!data?.session?.access_token||!data?.session?.refresh_token)throw new Error('Сервер не вернул сессию. Попробуй ещё раз.');
+ const {data:sessionData,error:setError}=await supabase.auth.setSession({
+  access_token:data.session.access_token,
+  refresh_token:data.session.refresh_token
+ });
+ if(setError)throw setError;
+ session=sessionData.session;
+}
+async function uploadAvatar(file){
+ if(!file||!session)return null;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){showAuthError('Аватарка должна быть JPG, PNG или WebP до 8 МБ.');return null;}
+ const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+ const path=session.user.id+'/avatar-'+Date.now()+'.'+ext;
+ const {error}=await supabase.storage.from('svyaz-photos').upload(path,file,{contentType:file.type,upsert:true});
+ if(error){showAuthError('Не удалось загрузить аватар: '+error.message);return null;}
+ return supabase.storage.from('svyaz-photos').getPublicUrl(path).data.publicUrl;
+}
+async function saveAvatar(file){
+ const url=await uploadAvatar(file);if(!url)return;
+ const {error}=await supabase.auth.updateUser({data:{avatar_url:url}});
+ if(error){showAuthError('Аватар загрузился, но профиль не обновился: '+error.message);return;}
+ session.user.user_metadata.avatar_url=url;showAuthError('Аватар обновлён.');
+}
+$('registerBtn').onclick=async()=>{
+ const username=$('registerUsername').value.trim().toLowerCase();
+ const password=$('password').value,password2=$('password2').value;
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){showAuthError('Логин: от 3 до 24 символов, только латинские буквы, цифры и _.');return;}
+ if(password.length<8){showAuthError('Пароль должен быть не короче 8 символов.');return;}
+ if(password!==password2){showAuthError('Пароли не совпадают.');return;}
+ $('registerBtn').disabled=true;showAuthError('Создаём аккаунт…');
+ try{
+  await callUsernameAuth('register',username,password);
+  const file=$('avatarFile').files?.[0];if(file)await saveAvatar(file);
+  await startChat();
+ }catch(error){showAuthError('Не удалось создать аккаунт: '+error.message);}
+ finally{$('registerBtn').disabled=false;}
+};
+$('loginBtn').onclick=async()=>{
+ const username=$('loginUsername').value.trim().toLowerCase();
+ const password=$('loginPassword').value;
+ if(!username||!password){showAuthError('Введи логин и пароль.');return;}
+ $('loginBtn').disabled=true;showAuthError('Входим…');
+ try{await callUsernameAuth('login',username,password);await startChat();}
+ catch(error){showAuthError('Не удалось войти: '+error.message);}
+ finally{$('loginBtn').disabled=false;}
+};
+$('avatarBtn').onclick=()=>$('avatarChange').click();
+$('avatarChange').onchange=async e=>{const file=e.target.files?.[0];if(file)await saveAvatar(file);e.target.value='';};
+$('logout').addEventListener('click',async()=>{if(channel)await supabase.removeChannel(channel);await supabase.auth.signOut();session=null;location.reload();});
+async function chooseFile(file){
+ if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)){notice('Поддерживаются JPG, PNG и WebP.');return;}
+ if(file.size>8*1024*1024){notice('Фото должно быть меньше 8 МБ.');return;}
+ selectedFile=file;$('previewImg').src=URL.createObjectURL(file);$('previewName').textContent=file.name;$('preview').classList.remove('hidden');
+}
+$('cameraBtn').onclick=()=>$('camera').click();$('galleryBtn').onclick=()=>$('gallery').click();
+$('camera').onchange=e=>chooseFile(e.target.files?.[0]);$('gallery').onchange=e=>chooseFile(e.target.files?.[0]);
+$('clearPhoto').onclick=()=>{selectedFile=null;$('preview').classList.add('hidden');$('camera').value='';$('gallery').value='';};
+async function sendMessage(){
+ const body=input.value.trim();if((!body&&!selectedFile)||!session||!activeConversation||Date.now()-lastSent<700)return;
+ lastSent=Date.now();send.disabled=true;
+ let media_url=null,media_type=null;
+ if(selectedFile){
+  const ext=selectedFile.type==='image/png'?'png':selectedFile.type==='image/webp'?'webp':'jpg';
+  const path=session.user.id+'/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await supabase.storage.from('svyaz-photos').upload(path,selectedFile,{contentType:selectedFile.type,upsert:false});
+  if(uploadError){notice('Фото не загрузилось: '+uploadError.message);send.disabled=false;return;}
+  media_url=supabase.storage.from('svyaz-photos').getPublicUrl(path).data.publicUrl;media_type=selectedFile.type;
+ }
+ const payload={conversation_id:activeConversation,sender_id:session.user.id,body:body||(selectedFile?'📷 Фото':''),media_url,media_type};
+ const {data,error}=await supabase.from('svyaz_direct_messages').insert(payload).select('id,conversation_id,sender_id,body,media_url,media_type,created_at').single();
+ if(error)notice('Не отправлено: '+error.message);
+ else{addMessage(data);input.value='';input.style.height='44px';if(selectedFile)$('clearPhoto').click();await loadChats();}
+ send.disabled=!activeConversation;input.focus();
+}
+send.addEventListener('click',sendMessage);
+input.addEventListener('input',()=>{input.style.height='44px';input.style.height=Math.min(input.scrollHeight,110)+'px';});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+const {data:{session:existing}}=await supabase.auth.getSession();
+if(existing){session=existing;await startChat();$('avatarBtn').classList.remove('hidden');}
+supabase.auth.onAuthStateChange((_event,newSession)=>{if(newSession&&!session){session=newSession;startChat();}});
+window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);});
 </script>
-
-</body>
-</html>
+</body></html>
